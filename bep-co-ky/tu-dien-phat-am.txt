@@ -1,0 +1,8 @@
+# Từ điển phát âm riêng — mỗi dòng: từ gốc = cách đọc
+# Dùng khi máy đọc sai một tên riêng hay từ nước ngoài. Viết cách đọc bằng các
+# tiếng Việt cách nhau bởi dấu cách. Mục ở đây ghi đè từ điển có sẵn.
+# Dùng:  vieneu-kichban kichban.txt --tu-dien bep-co-ky/tu-dien-phat-am.txt
+#
+# Ví dụ:
+# Ceylon = Tích Lan
+# Pernod = Pẹc nô

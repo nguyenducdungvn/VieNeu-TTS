@@ -1,3 +1,5 @@
+> **Bản fork cho kênh Bếp Cô Kỹ:** thêm công cụ `vieneu-kichban` đọc kịch bản nhiều chương bằng giọng nhân bản của bạn, xuất wav/mp3 + phụ đề .srt + mốc giờ. Xem [bep-co-ky/HUONG-DAN.md](bep-co-ky/HUONG-DAN.md).
+
 # 🦜 VieNeu-TTS
 
 [![Awesome](https://img.shields.io/badge/Awesome-NLP-green?logo=github)](https://github.com/keon/awesome-nlp)

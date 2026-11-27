@@ -1,0 +1,65 @@
+name: Đọc thử kịch bản
+
+# Đọc thử một file kịch bản bằng giọng có sẵn trên máy chủ GitHub, rồi đẩy kết quả
+# (wav, mp3, srt, csv) lên nhánh `ket-qua-doc`. Không dùng giọng mẫu của bạn ở đây:
+# repo này công khai, giọng của bạn chỉ nên nằm trên máy bạn.
+
+on:
+  workflow_dispatch:
+    inputs:
+      kich_ban:
+        description: "File kịch bản trong repo"
+        default: "bep-co-ky/doc-thu.txt"
+      chuong:
+        description: "Chương (vd 1, 2-4; bỏ trống = tất cả)"
+        default: "1"
+      giong:
+        description: "Giọng có sẵn"
+        default: "Thiện Minh"
+  push:
+    branches: [main]
+    paths: ["bep-co-ky/doc-thu.txt"]
+
+permissions:
+  contents: write
+
+jobs:
+  doc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      KICH_BAN: ${{ inputs.kich_ban || 'bep-co-ky/doc-thu.txt' }}
+      CHUONG: ${{ inputs.chuong || '1' }}
+      GIONG: ${{ inputs.giong || 'Thiện Minh' }}
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Bộ nhớ đệm mô hình
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-vieneu-v3-turbo-fp32
+
+      - name: Cài VieNeu-TTS (CPU)
+        run: pip install -e .
+
+      - name: Đọc kịch bản
+        run: |
+          python -m apps.kich_ban "$KICH_BAN" --chuong "$CHUONG" --giong "$GIONG" \
+            --tu-dien bep-co-ky/tu-dien-phat-am.txt --ra ket-qua
+
+      - name: Đẩy kết quả lên nhánh ket-qua-doc
+        run: |
+          cd ket-qua
+          rm -rf .nhap
+          git init -q -b ket-qua-doc
+          git add .
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" \
+            commit -q -m "Đọc thử: $KICH_BAN, chương $CHUONG, giọng $GIONG"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ket-qua-doc
