@@ -43,6 +43,19 @@ with Instant Voice Cloning. https://huggingface.co/pnnbao-ump/VieNeu-TTS
 - **Chế độ Online**: giọng mẫu và văn bản được gửi lên repo GitHub **riêng tư** của bạn để GitHub Actions đọc. Kết quả được giữ 3 ngày rồi tự xoá.
 - Token GitHub được mã hoá bằng Windows DPAPI và chỉ lưu trên máy bạn.
 
+## Các phiên bản
+
+- **1.1.0** (27/11/2026):
+  - nhạc nền tự hạ nhỏ khi có giọng;
+  - đọc lại từng câu, có bản nháp dùng chung;
+  - hàng đợi nhiều kịch bản (thả nhiều file cùng lúc);
+  - thẻ cảm xúc [cười] [thở dài] [hắng giọng];
+  - MP3 chất lượng cao nhất.
+- **1.0.0** (27/11/2026):
+  - hai chế độ Offline và Online;
+  - nhiều cấu hình giọng, cắt giọng mẫu và thu micro trong trình duyệt;
+  - xuất MP3, SRT, CSV.
+
 ## Không bảo hành
 
 Phần mềm được cung cấp "nguyên trạng" (AS IS), không kèm bảo đảm nào, theo điều 7–8 của giấy phép Apache 2.0.

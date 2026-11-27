@@ -87,6 +87,20 @@ DEFAULT_DICTIONARY: dict[str, str] = {
 # ── Bóc tách kịch bản ──────────────────────────────────────────────────────────
 _CHAPTER = re.compile(r"^\s*ch(?:ư|u)(?:ơ|o)ng\s+(\d+)\s*(?:[–—:.\-]\s*)?(.*)$", re.IGNORECASE)
 _STAGE = re.compile(r"\[[^\]]*\]")
+# Thẻ cảm xúc mà VieNeu v3 Turbo hiểu: giữ lại, không coi là chỉ dẫn hình ảnh.
+EMOTION_TAGS = {"cười", "thở dài", "hắng giọng", "chuckle", "sigh", "clear throat"}
+_TAG_ONLY = re.compile(r"\s*\[(?:cười|thở dài|hắng giọng|chuckle|sigh|clear throat)\]\s*", re.IGNORECASE)
+
+
+def _keep_emotion(m: re.Match) -> str:
+    inner = unicodedata.normalize("NFC", m.group(0)[1:-1]).strip().lower()
+    return f" [{inner}] " if inner in EMOTION_TAGS else " "
+
+
+def strip_tags(text: str) -> str:
+    """Bỏ thẻ cảm xúc khỏi chữ hiển thị (phụ đề, mốc giờ)."""
+    t = _TAG_ONLY.sub(" ", text)
+    return _SPACES.sub(" ", re.sub(r"\s+([.,!?;:…])", r"\1", t)).strip()
 _NOTE = re.compile(r"\(\s*(?:lưu ý|ghi chú|note)[^)]*\)", re.IGNORECASE)
 _SPACES = re.compile(r"[ \t ]+")
 # Ranh giới câu: dấu kết câu (có thể kèm ngoặc kép đóng) + khoảng trắng.
@@ -124,8 +138,9 @@ class Chapter:
 def clean_line(line: str) -> str:
     """Bỏ chỉ dẫn hình ảnh [..] và ghi chú (Lưu ý ...), gộp khoảng trắng."""
     line = unicodedata.normalize("NFC", line)
-    line = _STAGE.sub(" ", line)
+    line = _STAGE.sub(_keep_emotion, line)
     line = _NOTE.sub(" ", line)
+    line = re.sub(r"\s+([.,!?;:…])", r"\1", line)     # không để dấu câu đứng lẻ sau thẻ đã bỏ
     return _SPACES.sub(" ", line).strip()
 
 
@@ -295,6 +310,62 @@ def assemble(clips: list[list[np.ndarray]], texts: list[list[str]], sr: int,
     return audio.astype(np.float32), [p.astype(np.float32) for p in paras], marks
 
 
+def load_music(path: str, sr: int) -> np.ndarray:
+    """Đọc file nhạc (wav, mp3, flac, ogg), đưa về mono và đúng tần số mẫu."""
+    import soundfile as sf
+    x, msr = sf.read(str(path), dtype="float32", always_2d=True)
+    x = x.mean(axis=1)
+    if msr != sr and x.size:
+        try:
+            import soxr
+            x = soxr.resample(x, msr, sr).astype(np.float32)
+        except Exception:
+            n = int(round(len(x) * sr / msr))
+            x = np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x).astype(np.float32)
+    return x
+
+
+def voice_envelope(voice: np.ndarray, sr: int, attack: float = 0.08, release: float = 0.6,
+                   threshold_db: float = -40.0) -> np.ndarray:
+    """Đường bao 0..1: 1 khi có giọng, mượt lên nhanh và xuống chậm."""
+    win = max(1, int(sr * 0.02))
+    n = int(np.ceil(len(voice) / win))
+    pad = np.zeros(n * win, dtype=np.float32)
+    pad[:len(voice)] = voice
+    rms = np.sqrt(np.mean(pad.reshape(n, win) ** 2, axis=1) + 1e-12)
+    on = (20 * np.log10(rms) > threshold_db).astype(np.float32)
+    a, r = np.exp(-0.02 / max(attack, 1e-3)), np.exp(-0.02 / max(release, 1e-3))
+    env, y = np.empty(n, dtype=np.float32), 0.0
+    for i, v in enumerate(on):
+        y = v + (y - v) * (a if v > y else r)
+        env[i] = y
+    return np.repeat(env, win)[:len(voice)]
+
+
+def mix_music(voice: np.ndarray, sr: int, music_path: str, music_db: float = -22.0,
+              duck_db: float = -12.0, fade_in: float = 1.0, fade_out: float = 2.0) -> np.ndarray:
+    """Trộn nhạc nền dưới giọng: nhạc lặp cho đủ dài, nhỏ ở mức music_db, và hạ
+    thêm duck_db mỗi khi có giọng (ducking), mở dần/tắt dần hai đầu."""
+    m = load_music(music_path, sr)
+    if m.size == 0:
+        return voice
+    reps = int(np.ceil(len(voice) / len(m)))
+    m = np.tile(m, reps)[:len(voice)]
+    peak = float(np.max(np.abs(m))) or 1.0
+    m = m / peak
+    env = voice_envelope(voice, sr)
+    gain = 10 ** ((music_db + duck_db * env) / 20)
+    fi, fo = int(sr * fade_in), int(sr * fade_out)
+    ramp = np.ones(len(m), dtype=np.float32)
+    if fi:
+        ramp[:fi] = np.linspace(0, 1, min(fi, len(m)))
+    if fo:
+        ramp[-fo:] = np.minimum(ramp[-fo:], np.linspace(1, 0, min(fo, len(m))))
+    out = voice + m * gain * ramp
+    peak = float(np.max(np.abs(out))) or 1.0
+    return (out * min(1.0, 0.89 / peak)).astype(np.float32)
+
+
 def _ts(sec: float) -> str:
     ms = int(round(sec * 1000))
     h, ms = divmod(ms, 3_600_000)
@@ -406,12 +477,15 @@ def render_chapter(chapter: Chapter, out_dir: Path, speak: Callable[[str], np.nd
                    sr: int = SAMPLE_RATE, pause_sentence: float = 0.45, pause_paragraph: float = 0.9,
                    speed: float = 1.0, force: bool = False, mp3: bool = True,
                    mp3_all: bool = False, keep_wav: bool = True,
+                   cache_dir: Optional[Path] = None, redo: Optional[set] = None,
+                   music: Optional[dict] = None,
                    log: Callable[[str], None] = print) -> dict:
     """Đọc một chương (đã qua ``prepare``) và ghi mọi file kết quả."""
     import soundfile as sf
     out_dir.mkdir(parents=True, exist_ok=True)
-    cache = out_dir / ".nhap"
-    cache.mkdir(exist_ok=True)
+    cache = Path(cache_dir) if cache_dir else out_dir / ".nhap"
+    cache.mkdir(parents=True, exist_ok=True)
+    redo = redo or set()
     slug = chapter.slug
     clips: list[list[np.ndarray]] = []
     texts: list[list[str]] = []
@@ -423,16 +497,17 @@ def render_chapter(chapter: Chapter, out_dir: Path, speak: Callable[[str], np.nd
             done += 1
             key = hashlib.sha1(f"{voice_id}|{s.spoken}".encode("utf-8")).hexdigest()[:20]
             f = cache / f"{key}.wav"
-            if f.is_file() and not force:
+            again = done in redo or (chapter.number, done) in redo
+            if f.is_file() and not force and not again:
                 clip, _ = sf.read(str(f), dtype="float32")
                 log(f"  [{done}/{total}] (đã có) {s.text[:60]}")
             else:
-                log(f"  [{done}/{total}] đọc: {s.text[:60]}")
+                log(f"  [{done}/{total}] {'đọc lại' if again else 'đọc'}: {strip_tags(s.text)[:60]}")
                 clip = np.asarray(speak(s.spoken), dtype=np.float32).reshape(-1)
                 sf.write(str(f), clip, sr, subtype="FLOAT")
             clip = change_speed(trim_silence(clip, sr), speed, sr)
             pc.append(clip)
-            pt.append(s.text)
+            pt.append(strip_tags(s.text))
         clips.append(pc)
         texts.append(pt)
     audio, paras, marks = assemble(clips, texts, sr, pause_sentence, pause_paragraph)
@@ -442,6 +517,11 @@ def render_chapter(chapter: Chapter, out_dir: Path, speak: Callable[[str], np.nd
     (out_dir / f"{slug}.srt").write_text(to_srt(marks), encoding="utf-8")
     write_marks_csv(out_dir / f"{slug}-moc.csv", marks)
     files += [out_dir / f"{slug}.srt", out_dir / f"{slug}-moc.csv"]
+    if music and music.get("path"):
+        mixed = mix_music(audio, sr, music["path"], music_db=float(music.get("db", -22)),
+                          duck_db=float(music.get("duck_db", -12)))
+        files += write_audio(out_dir / f"{slug}-co-nhac.wav", mixed, sr, mp3=mp3)
+        log(f"  🎵 đã trộn nhạc nền → {slug}-co-nhac")
     if not keep_wav:
         for f in [f for f in files if f.suffix == ".wav" and f.with_suffix(".mp3").is_file()]:
             f.unlink()
@@ -473,6 +553,20 @@ def _parse_chapters(arg: Optional[str]) -> Optional[set[int]]:
     return nums
 
 
+def _parse_redo(arg: Optional[str]) -> set:
+    """'3,7' → {3, 7}; '1:3,2:5' → {(1, 3), (2, 5)} (chương, câu thứ mấy trong chương)."""
+    out: set = set()
+    for part in (arg or "").replace(" ", "").split(","):
+        if not part:
+            continue
+        if ":" in part:
+            a, b = part.split(":", 1)
+            out.add((int(a), int(b)))
+        else:
+            out.add(int(part))
+    return out
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="vieneu-kichban",
@@ -494,6 +588,11 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--int8", action="store_true", help="mô hình int8: nhanh hơn ~3 lần (cần CPU hỗ trợ VNNI)")
     ap.add_argument("--khong-loc-on", action="store_true", help="không lọc ồn file giọng mẫu")
     ap.add_argument("--lam-lai", action="store_true", help="đọc lại mọi câu, bỏ qua bản nháp")
+    ap.add_argument("--doc-lai-cau", help="chỉ đọc lại các câu này, vd 3,7 hoặc 1:3,2:5 (chương:câu)")
+    ap.add_argument("--nhap", help="thư mục bản nháp dùng chung giữa các lần đọc (mặc định: .nhap trong thư mục ra)")
+    ap.add_argument("--nhac-nen", help="file nhạc nền (wav/mp3/flac/ogg) để trộn thêm bản -co-nhac")
+    ap.add_argument("--nhac-db", type=float, default=-22.0, help="độ lớn nhạc nền, dB (-22)")
+    ap.add_argument("--nhac-ha", type=float, default=-12.0, help="hạ nhạc thêm bao nhiêu dB khi có giọng (-12)")
     ap.add_argument("--chi-kiem-tra", action="store_true",
                     help="chỉ bóc tách và áp từ điển, ước lượng thời lượng; không đọc")
     ap.add_argument("--danh-sach-giong", action="store_true", help="in các giọng có sẵn rồi thoát")
@@ -551,7 +650,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         res = render_chapter(c, out_dir, narrator.speak, narrator.cache_id(), sr=narrator.sample_rate,
                              pause_sentence=args.nghi_cau, pause_paragraph=args.nghi_doan,
                              speed=args.toc_do, force=args.lam_lai,
-                             mp3_all=args.mp3_tat_ca, keep_wav=not args.xoa_wav)
+                             mp3_all=args.mp3_tat_ca, keep_wav=not args.xoa_wav,
+                             cache_dir=Path(args.nhap) if args.nhap else None, redo=_parse_redo(args.doc_lai_cau),
+                             music={"path": args.nhac_nen, "db": args.nhac_db, "duck_db": args.nhac_ha}
+                             if args.nhac_nen else None)
         print(f"✅ {c.slug}: {res['seconds']:.1f} giây → {out_dir / (c.slug + '.wav')}")
     return 0
 

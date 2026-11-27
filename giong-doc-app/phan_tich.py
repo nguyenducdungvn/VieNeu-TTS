@@ -22,10 +22,19 @@ TIENG_MOI_GIAY = 4.5      # nhịp đo được ở giọng nhân bản (Chươn
 NGHI_CAU, NGHI_DOAN = 0.45, 0.9
 
 
+EMOTION_TAGS = {"cười", "thở dài", "hắng giọng", "chuckle", "sigh", "clear throat"}
+
+
+def _keep_emotion(m: re.Match) -> str:
+    inner = unicodedata.normalize("NFC", m.group(0)[1:-1]).strip().lower()
+    return f" [{inner}] " if inner in EMOTION_TAGS else " "
+
+
 def clean_line(line: str) -> str:
     line = unicodedata.normalize("NFC", line)
-    line = STAGE.sub(" ", line)
+    line = STAGE.sub(_keep_emotion, line)
     line = NOTE.sub(" ", line)
+    line = re.sub(r"\s+([.,!?;:…])", r"\1", line)
     return SPACES.sub(" ", line).strip()
 
 
@@ -66,7 +75,7 @@ def summary(text: str, toc_do: float = 1.0, nghi_cau: float = NGHI_CAU, nghi_doa
     out = []
     for c in parse(text):
         cau = [s for p in c["doan"] for s in p]
-        tieng = sum(len(re.findall(r"\w+", s)) for s in cau)
+        tieng = sum(len(re.findall(r"\w+", re.sub(r"\[[^\]]*\]", " ", s))) for s in cau)
         giay = tieng / (TIENG_MOI_GIAY * max(0.3, toc_do)) + nghi_cau * max(0, len(cau) - len(c["doan"])) \
             + nghi_doan * max(0, len(c["doan"]) - 1) + 0.9
         out.append({"so": c["so"], "ten": c["ten"], "so_doan": len(c["doan"]), "so_cau": len(cau),

@@ -126,6 +126,44 @@ Ceylon = Tích Lan
 
 Từ điển đã có sẵn nhiều tên: Herodotus, Pliny, Phoenicia, Ceylon, Colombo, VOC, Tamiflu, Roche, shikimic, Illicium… Số, năm và phần trăm máy tự đọc đúng, ví dụ "2005" đọc thành "hai nghìn không trăm lẻ năm".
 
+### Thẻ cảm xúc (thử nghiệm)
+
+Đặt con trỏ vào chỗ muốn máy cười, thở dài hay hắng giọng, rồi bấm nút **[cười]**, **[thở dài]** hoặc **[hắng giọng]** ngay dưới ô Nội dung. Cũng có thể gõ thẳng vào kịch bản, ví dụ:
+
+```
+Rẻ đến mức không ai nghĩ ngợi khi ném vào [cười].
+```
+
+- Ngoài ba thẻ này, mọi chữ khác trong `[ngoặc vuông]` vẫn được coi là chỉ dẫn hình ảnh và bị bỏ qua.
+- Thẻ cảm xúc không hiện trong phụ đề .srt.
+- Tính năng này còn thử nghiệm. Nghe lại; nếu chưa tự nhiên thì dùng **Đọc lại vài câu** (mục 4.3).
+
+### 4.1. Nhạc nền tự hạ nhỏ khi có giọng
+
+1. Trong ô **Nhạc nền**, bấm **+ Thêm nhạc…** và chọn file .mp3, .wav, .flac hoặc .ogg. File .m4a được tự đổi sang WAV.
+2. Chọn bản nhạc trong danh sách, rồi chỉnh hai thanh trượt:
+   - **Độ lớn nhạc nền** (mặc định −22 dB): mức nhạc lúc không có lời.
+   - **Hạ nhạc thêm khi có giọng** (mặc định −12 dB): khi có lời, nhạc tự nhỏ đi thêm bấy nhiêu, rồi lớn lại ở những quãng nghỉ dài.
+3. Bấm đọc như thường. Ngoài `chuong-01.mp3` (chỉ có giọng), ứng dụng xuất thêm **`chuong-01-co-nhac.mp3`** (giọng + nhạc). Nhạc được lặp cho đủ dài, mở dần ở đầu và tắt dần ở cuối.
+
+Chỉ dùng nhạc bạn có quyền: nhạc tự làm, nhạc mua bản quyền, hoặc thư viện âm thanh của YouTube Studio.
+
+### 4.2. Hàng đợi – đọc nhiều kịch bản liền một mạch
+
+- Bấm **Đọc** khi máy đang bận thì việc mới tự **xếp hàng**; máy đọc xong việc trước sẽ làm tiếp.
+- **Thả nhiều file cùng lúc** vào ô thả file thì mỗi file thành một bản đọc riêng, xếp hàng hết. Tất cả dùng giọng, chế độ và nhạc nền đang chọn.
+- Ô **Hàng đợi** hiện các việc đang đọc và đang chờ. Bấm **Xem** để theo dõi nhật ký, **Huỷ** để bỏ một việc.
+- Mẹo: buổi tối thả cả 10 chương vào, sáng hôm sau có đủ MP3.
+
+### 4.3. Đọc lại vài câu (khi máy đọc chưa hay)
+
+1. Vào tab **④ Kết quả**, bấm **✎ Đọc lại vài câu** ở bản cần sửa.
+2. Bấm **▶** cạnh từng câu để nghe riêng câu đó.
+3. Đánh dấu những câu đọc chưa hay, rồi bấm **Đọc lại câu đã chọn**.
+4. Máy chỉ đọc lại đúng các câu đó (mỗi lần đọc ra một cách nhấn khác), ghép lại rồi **ghi đè** file trong cùng thư mục: MP3, bản có nhạc, phụ đề và mốc giờ.
+
+Ứng dụng giữ **bản nháp** từng câu đã đọc (thư mục `du-lieu\nhap`), nên các câu khác không phải đọc lại. Chế độ Online cũng giữ bản nháp trên GitHub giữa các lần chạy.
+
 ## 5. Kết quả nhận được
 
 Mỗi lần đọc, thư mục kết quả có:
@@ -133,6 +171,7 @@ Mỗi lần đọc, thư mục kết quả có:
 | File | Dùng để |
 |---|---|
 | `chuong-01.mp3` | Cả chương, kéo thẳng vào CapCut hoặc Premiere |
+| `chuong-01-co-nhac.mp3` | Cả chương kèm nhạc nền đã tự hạ nhỏ (chỉ có khi chọn nhạc nền) |
 | `chuong-01-doan-01.mp3`, `-doan-02.mp3`… | Từng đoạn, tương ứng từng cảnh, để ghép riêng |
 | `chuong-01.srt` | Phụ đề theo câu, khớp sẵn với giọng (CapCut: Văn bản → Nhập phụ đề) |
 | `chuong-01-moc.csv` | Mốc giờ từng câu (mở bằng Excel), để canh hình |

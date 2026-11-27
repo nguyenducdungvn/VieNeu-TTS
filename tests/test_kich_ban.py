@@ -108,3 +108,45 @@ def test_mp3_all_and_drop_wav(tmp_path):
     assert "chuong-01.mp3" in names and "chuong-01-doan-02.mp3" in names
     assert not any(n.endswith(".wav") for n in names)
     assert all(f.is_file() for f in res["files"])
+
+
+def test_emotion_tags_kept_for_voice_but_not_subtitles(tmp_path):
+    text = "Chương 1 – Thử\n[Cảnh: nồi phở] Ngon quá [cười]. Rồi [Thở dài] thôi.\n"
+    ch = kb.prepare(kb.parse_script(text)[0], {})
+    spoken = [s.spoken for s in ch.paragraphs[0].sentences]
+    assert spoken == ["Ngon quá [cười].", "Rồi [thở dài] thôi."]
+    sr = 8000
+    kb.render_chapter(ch, tmp_path, lambda t: 0.2 * np.ones(sr // 4, dtype=np.float32), "v", sr=sr, mp3=False,
+                      log=lambda *_: None)
+    srt = (tmp_path / "chuong-01.srt").read_text(encoding="utf-8")
+    assert "[" not in srt and "Ngon quá." in srt
+
+
+def test_redo_only_chosen_sentences_with_shared_cache(tmp_path):
+    sr, calls = 8000, []
+    def speak(t):
+        calls.append(t)
+        return 0.2 * np.ones(sr // 4, dtype=np.float32)
+    ch = kb.prepare(kb.parse_script(SCRIPT)[0], kb.DEFAULT_DICTIONARY)
+    cache = tmp_path / "nhap"
+    kb.render_chapter(ch, tmp_path / "a", speak, "v", sr=sr, mp3=False, cache_dir=cache, log=lambda *_: None)
+    assert len(calls) == 4
+    kb.render_chapter(ch, tmp_path / "b", speak, "v", sr=sr, mp3=False, cache_dir=cache, log=lambda *_: None)
+    assert len(calls) == 4                     # thư mục ra khác, vẫn dùng chung bản nháp
+    kb.render_chapter(ch, tmp_path / "b", speak, "v", sr=sr, mp3=False, cache_dir=cache,
+                      redo=kb._parse_redo("2,1:4"), log=lambda *_: None)
+    assert calls[4:] == [ch.paragraphs[0].sentences[1].spoken, ch.paragraphs[1].sentences[1].spoken]
+
+
+def test_music_ducks_under_voice(tmp_path):
+    sr = 16000
+    music = (0.5 * np.sin(2 * np.pi * 220 * np.arange(sr * 2) / sr)).astype(np.float32)
+    sf.write(str(tmp_path / "nhac.wav"), music, sr)
+    voice = np.zeros(sr * 6, dtype=np.float32)
+    voice[sr * 2: sr * 4] = 0.3 * np.sin(2 * np.pi * 150 * np.arange(sr * 2) / sr)
+    mixed = kb.mix_music(voice, sr, str(tmp_path / "nhac.wav"), music_db=-20, duck_db=-12, fade_in=0, fade_out=0)
+    quiet = mixed[int(sr * 1.0): int(sr * 1.8)]           # chỉ có nhạc
+    under = (mixed - voice * 0)[int(sr * 2.8): int(sr * 3.6)] - voice[int(sr * 2.8): int(sr * 3.6)] * (mixed.max() and 1)
+    rms = lambda a: float(np.sqrt(np.mean(a ** 2)))
+    assert rms(quiet) > 2.5 * rms(under)                    # nhạc nhỏ hẳn khi có giọng
+    assert abs(len(mixed) - len(voice)) == 0

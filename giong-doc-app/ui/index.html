@@ -69,6 +69,11 @@ input[type=range],input[type=checkbox]{accent-color:var(--main)}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:800px){.split{grid-template-columns:1fr}}
 .warn{background:#FFF3DA;border:1px solid #F0D28F;border-radius:10px;padding:10px 12px;font-size:13.5px}
 details summary{cursor:pointer;color:var(--main2);font-weight:600;margin-top:10px}
+button.sm{padding:5px 10px;font-size:13.5px;border-radius:8px}
+.qitem{display:grid;grid-template-columns:1fr 200px auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--soft)}
+.sent{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px dashed var(--soft);font-size:14px}
+.sent code{flex:0 0 auto}.sent span{flex:1}
+.redo{margin-top:10px;padding:10px 12px;background:var(--soft);border-radius:10px;max-height:420px;overflow:auto}
 </style>
 </head>
 <body>
@@ -166,9 +171,13 @@ details summary{cursor:pointer;color:var(--main2);font-weight:600;margin-top:10p
   <div class="card">
     <h2>Văn bản cần đọc</h2>
     <p class="hint">Dán chữ, hoặc thả file <b>.txt .md .docx .srt</b>. Dòng trong <code>[ngoặc vuông]</code> và ghi chú <code>(Lưu ý …)</code> tự bỏ qua. Tiêu đề kiểu <code>Chương 1 – Tên</code> dùng để chia chương.</p>
-    <div class="drop" id="tDrop">Thả file văn bản vào đây hoặc <u>bấm để chọn file</u><input type="file" id="tFile" accept=".txt,.md,.docx,.srt,text/plain" hidden></div>
+    <div class="drop" id="tDrop">Thả file văn bản vào đây hoặc <u>bấm để chọn file</u><input type="file" id="tFile" accept=".txt,.md,.docx,.srt,text/plain" multiple hidden></div>
+    <p class="hint" style="margin:6px 0 0">Thả <b>nhiều file cùng lúc</b> = xếp tất cả vào hàng đợi, máy đọc lần lượt (mỗi file một bản).</p>
     <label class="f">Nội dung</label>
     <textarea id="text" placeholder="Dán kịch bản vào đây…"></textarea>
+    <div class="row" style="margin-top:6px;gap:6px"><span class="hint" style="margin:0">Chèn thẻ cảm xúc tại con trỏ:</span>
+      <button class="b sm" data-tag="[cười]">[cười]</button><button class="b sm" data-tag="[thở dài]">[thở dài]</button><button class="b sm" data-tag="[hắng giọng]">[hắng giọng]</button>
+      <span class="hint" style="margin:0">— máy cười / thở dài / hắng giọng đúng chỗ đó (thử nghiệm)</span></div>
     <div id="chapters" style="margin-top:10px"></div>
   </div>
   <div class="card">
@@ -177,6 +186,14 @@ details summary{cursor:pointer;color:var(--main2);font-weight:600;margin-top:10p
       <div class="grow"><label class="f">Giọng đọc</label><select id="runVoice"></select></div>
       <div class="grow"><label class="f">Chế độ</label><select id="runMode"><option value="">Theo cài đặt</option><option value="offline">Offline (trên máy)</option><option value="online">Online (GitHub)</option></select></div>
       <div class="grow"><label class="f">Tên bản đọc</label><input type="text" id="runName" placeholder="VD: Que Hoi - Chuong 1"></div>
+    </div>
+    <div class="row" style="align-items:flex-end">
+      <div class="grow"><label class="f">Nhạc nền (tuỳ chọn) — xuất thêm bản <code>-co-nhac.mp3</code>, nhạc tự nhỏ lại khi có giọng</label><select id="musicSel"><option value="">— Không dùng nhạc nền —</option></select></div>
+      <button class="b" id="musicAdd">+ Thêm nhạc…</button><button class="b" id="musicDel" title="Xoá bản nhạc đang chọn">Xoá</button><input type="file" id="musicFile" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden>
+    </div>
+    <div class="sliders" id="musicOpts" style="display:none;margin-top:8px">
+      <label>Độ lớn nhạc nền: <b id="mdbL">-22</b> dB<input type="range" id="mdb" min="-34" max="-12" step="1" value="-22"></label>
+      <label>Hạ nhạc thêm khi có giọng: <b id="mhaL">-12</b> dB<input type="range" id="mha" min="-20" max="-4" step="1" value="-12"></label>
     </div>
     <details><summary>Từ điển phát âm (tuỳ chọn)</summary>
       <p class="hint">Mỗi dòng <code>từ gốc = cách đọc</code>. Dùng khi máy đọc sai tên riêng/từ nước ngoài. Đã có sẵn nhiều tên (Herodotus, Ceylon, Tamiflu…).</p>
@@ -191,8 +208,10 @@ details summary{cursor:pointer;color:var(--main2);font-weight:600;margin-top:10p
       <div class="files" id="jobFiles"></div>
     </div>
   </div>
+  <div class="card" id="queueCard" style="display:none"><h2>Hàng đợi</h2><p class="hint">Máy đọc lần lượt từng việc. Bấm <b>Xem</b> để theo dõi nhật ký.</p><div id="queue"></div></div>
 </section>
 
+<!-- hàng đợi hiển thị trong tab ③ -->
 <!-- ④ KẾT QUẢ -->
 <section id="ket-qua">
   <div class="card"><div class="row"><h2 style="margin:0">Các bản đã đọc</h2><button class="b" style="margin-left:auto" id="histOpen">Mở thư mục kết quả</button><button class="b" id="histReload">Làm mới</button></div>
@@ -316,10 +335,10 @@ let AUD = null;   // {data: Float32Array mono, sr}
 const SR_OUT = 48000;
 function bindDrop(zone, input, onFile) {
   zone.onclick = () => input.click();
-  input.onchange = () => input.files[0] && onFile(input.files[0]);
+  input.onchange = () => { input.files[0] && onFile(input.files[0], [...input.files]); input.value = ''; };
   zone.ondragover = e => { e.preventDefault(); zone.classList.add('over'); };
   zone.ondragleave = () => zone.classList.remove('over');
-  zone.ondrop = e => { e.preventDefault(); zone.classList.remove('over'); e.dataTransfer.files[0] && onFile(e.dataTransfer.files[0]); };
+  zone.ondrop = e => { e.preventDefault(); zone.classList.remove('over'); e.dataTransfer.files[0] && onFile(e.dataTransfer.files[0], [...e.dataTransfer.files]); };
 }
 async function loadAudio(blob) {
   try {
@@ -363,6 +382,17 @@ function drawWave() {
   $('#sLbl').textContent = s.toFixed(2); $('#eLbl').textContent = e.toFixed(2);
   const len = e - s; $('#cutInfo').innerHTML = `Đoạn chọn dài <b>${len.toFixed(1)} s</b> ` + (len < 4 ? '<span class="n">— hơi ngắn, nên ≥ 6 s</span>' : len > 13 ? '<span class="n">— dài, máy chỉ dùng ~8–12 s đầu</span>' : '<span class="y">— tốt</span>');
 }
+function encodeWav(out, sr, gain = 1, fadeSec = 0) {
+  const fade = Math.floor(sr * fadeSec), pcm = new Int16Array(out.length);
+  for (let i = 0; i < out.length; i++) { let f = 1; if (fade) { if (i < fade) f = i / fade; else if (i > out.length - fade) f = (out.length - i) / fade; }
+    pcm[i] = Math.max(-1, Math.min(1, out[i] * gain * f)) * 32767; }
+  const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, pcm.length * 2, true);
+  new Int16Array(buf, 44).set(pcm);
+  return new Blob([buf], {type: 'audio/wav'});
+}
+const toB64 = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(blob); });
 async function cutWav() {
   const s = Math.floor(+$('#sCut').value * AUD.sr), e = Math.floor(+$('#eCut').value * AUD.sr);
   const seg = AUD.data.slice(s, e), off = new OfflineAudioContext(1, Math.ceil(seg.length * SR_OUT / AUD.sr), SR_OUT);
@@ -411,7 +441,19 @@ async function loadTextFile(f) {
     if (!$('#runName').value) $('#runName').value = f.name.replace(/\.[^.]+$/, ''); analyze();
   } catch (e) { toast(e.message, 6000); }
 }
-bindDrop($('#tDrop'), $('#tFile'), loadTextFile);
+bindDrop($('#tDrop'), $('#tFile'), (f, all) => all && all.length > 1 ? queueFiles(all) : loadTextFile(f));
+async function queueFiles(files) {
+  if (!$('#runVoice').value) return toast('Chưa có giọng — thêm giọng ở tab ② trước.');
+  let n = 0;
+  for (const f of files) {
+    try { const j = await api('/api/doc-file', {ten: f.name, base64: await toB64(f)});
+      await api('/api/chay', {noi_dung: j.noi_dung, giong: $('#runVoice').value, che_do: $('#runMode').value, ten: f.name.replace(/\.[^.]+$/, ''), ...musicOpts()}); n++;
+    } catch (e) { toast(f.name + ': ' + e.message, 6000); }
+  }
+  toast(`Đã xếp ${n} file vào hàng đợi.`); pollQueue();
+}
+$$('[data-tag]').forEach(b => b.onclick = () => { const t = $('#text'), a = t.selectionStart, z = t.selectionEnd, tag = ' ' + b.dataset.tag + ' ';
+  t.value = t.value.slice(0, a) + tag + t.value.slice(z); t.focus(); t.selectionStart = t.selectionEnd = a + tag.length; analyze(); });
 let AN_T = null; $('#text').oninput = () => { clearTimeout(AN_T); AN_T = setTimeout(analyze, 600); };
 const fmt = s => s >= 60 ? Math.floor(s / 60) + ' phút ' + Math.round(s % 60) + ' s' : Math.round(s) + ' s';
 async function analyze() {
@@ -426,6 +468,47 @@ async function analyze() {
 $('#runVoice').onchange = analyze;
 $('#dictSave').onclick = () => api('/api/tu-dien', {noi_dung: $('#dict').value}).then(() => toast('Đã lưu từ điển')).catch(e => toast(e.message));
 
+// ── nhạc nền
+function musicOpts() { const m = $('#musicSel').value; return m ? {nhac: m, nhac_db: +$('#mdb').value, nhac_ha: +$('#mha').value} : {}; }
+async function loadMusic(sel) {
+  const list = await api('/api/nhac'), cur = sel ?? $('#musicSel').value;
+  $('#musicSel').innerHTML = '<option value="">— Không dùng nhạc nền —</option>' + list.map(m => `<option value="${esc(m.ten)}">${esc(m.ten)} (${m.kb} KB)</option>`).join('');
+  if (list.some(m => m.ten === cur)) $('#musicSel').value = cur; $('#musicSel').onchange();
+}
+$('#musicSel').onchange = () => { $('#musicOpts').style.display = $('#musicSel').value ? '' : 'none'; };
+$('#mdb').oninput = () => $('#mdbL').textContent = $('#mdb').value; $('#mha').oninput = () => $('#mhaL').textContent = $('#mha').value;
+$('#musicAdd').onclick = () => $('#musicFile').click();
+$('#musicFile').onchange = async () => {
+  const f = $('#musicFile').files[0]; $('#musicFile').value = ''; if (!f) return;
+  try { let name = f.name, blob = f;
+    if (!/\.(mp3|wav|flac|ogg)$/i.test(name)) {            // m4a, aac…: đổi sang WAV ngay trong trình duyệt
+      toast('Đang chuyển ' + name + ' sang WAV…');
+      const ctx = new (window.AudioContext || window.webkitAudioContext)(), buf = await ctx.decodeAudioData(await f.arrayBuffer()); ctx.close();
+      const mono = new Float32Array(buf.length); for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) mono[i] += d[i] / buf.numberOfChannels; }
+      blob = encodeWav(mono, buf.sampleRate, 0.9); name = name.replace(/\.[^.]+$/, '') + '.wav';
+    }
+    const r = await api('/api/nhac', {ten: name, base64: await toB64(blob)}); toast('Đã thêm nhạc nền'); loadMusic(r.ten);
+  } catch (e) { toast('Không thêm được nhạc: ' + e.message, 6000); }
+};
+$('#musicDel').onclick = async () => { const m = $('#musicSel').value; if (!m || !confirm('Xoá bản nhạc ' + m + '?')) return; await api('/api/nhac/xoa', {ten: m}); loadMusic(''); };
+
+// ── hàng đợi
+let Q_T = null;
+async function pollQueue() {
+  clearTimeout(Q_T);
+  let q = []; try { q = await api('/api/viec'); } catch (e) {}
+  $('#queueCard').style.display = q.length ? '' : 'none';
+  $('#queue').innerHTML = q.map(j => `<div class="qitem"><div><b>${esc(j.ten)}</b> <span class="pill">${j.trang_thai === 'cho' ? 'đang chờ' : 'đang đọc'}</span></div>
+    <div class="bar"><i style="width:${Math.round(j.tien_do * 100)}%"></i></div><div class="row"><button class="b sm" data-watch="${j.id}">Xem</button><button class="b sm" data-qcancel="${j.id}">Huỷ</button></div></div>`).join('');
+  $$('[data-watch]').forEach(b => b.onclick = () => watchJob(b.dataset.watch, b.closest('.qitem').querySelector('b').textContent));
+  $$('[data-qcancel]').forEach(b => b.onclick = () => api('/api/viec/' + b.dataset.qcancel + '/huy', {}).then(() => toast('Đang huỷ…')));
+  if (q.length) Q_T = setTimeout(pollQueue, 2000);
+}
+function watchJob(id, ten) {
+  JOB = id; $('#jobBox').style.display = ''; $('#jobFiles').innerHTML = ''; $('#jobCancel').style.display = ''; $('#jobTitle').textContent = ten || 'Đang đọc…';
+  follow(id, {bar: '#jobBar', log: '#jobLog', state: renderJobState, done: jobDone});
+}
+
 // ── chạy
 let JOB = null;
 $('#runBtn').onclick = async () => {
@@ -433,24 +516,24 @@ $('#runBtn').onclick = async () => {
   if (chk.length && !chuong.length) return toast('Chọn ít nhất một chương.');
   try {
     await api('/api/tu-dien', {noi_dung: $('#dict').value});
-    const j = await api('/api/chay', {noi_dung: $('#text').value, chuong, giong: $('#runVoice').value, che_do: $('#runMode').value, ten: $('#runName').value});
-    JOB = j.id; $('#jobBox').style.display = ''; $('#jobFiles').innerHTML = ''; $('#runBtn').disabled = true; $('#jobCancel').style.display = '';
-    $('#jobTitle').textContent = j.ten;
-    follow(j.id, {bar: '#jobBar', log: '#jobLog', state: renderJobState, done: jobDone});
+    const j = await api('/api/chay', {noi_dung: $('#text').value, chuong, giong: $('#runVoice').value, che_do: $('#runMode').value, ten: $('#runName').value, ...musicOpts()});
+    watchJob(j.id, j.ten); pollQueue();
+    if (j.trang_thai === 'cho') toast('Đã xếp vào hàng đợi — máy đọc xong việc trước sẽ làm tiếp.');
   } catch (e) { toast(e.message, 7000); }
 };
 function renderJobState(j) {
-  const m = {'dang-chay': ['đang chạy', ''], xong: ['xong', 'ok'], loi: ['lỗi', 'bad'], huy: ['đã huỷ', 'bad']}[j.trang_thai];
+  const m = {'dang-chay': ['đang chạy', ''], cho: ['đang chờ', ''], xong: ['xong', 'ok'], loi: ['lỗi', 'bad'], huy: ['đã huỷ', 'bad']}[j.trang_thai];
   $('#jobState').textContent = m[0]; $('#jobState').className = 'pill ' + m[1]; $('#jobTime').textContent = fmt(j.giay);
 }
 function filesHtml(files, folder) {
-  const mp3 = files.filter(f => /\.mp3$/i.test(f)), other = files.filter(f => !/\.(mp3|wav)$/i.test(f));
+  const rank = f => /-doan-\d+\.mp3$/i.test(f) ? 2 : /-co-nhac\.mp3$/i.test(f) ? 1 : 0;
+  const mp3 = files.filter(f => /\.mp3$/i.test(f)).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)), other = files.filter(f => !/\.(mp3|wav)$/i.test(f));
   return mp3.map(f => `<div class="file"><span>🎧 ${esc(base(f))}</span><audio controls preload="none" src="${fileUrl(f)}"></audio></div>`).join('') +
     (other.length ? `<div class="file"><span class="hint" style="margin:0">Kèm theo: ${other.map(f => `<a href="${fileUrl(f)}" target="_blank">${esc(base(f))}</a>`).join(' · ')}</span></div>` : '') +
     (folder ? `<div class="row" style="margin-top:10px"><button class="b p" data-open="${esc(folder)}">📂 Mở thư mục kết quả</button></div>` : '');
 }
 function jobDone(j) {
-  $('#runBtn').disabled = false; $('#jobCancel').style.display = 'none'; renderJobState(j);
+  $('#jobCancel').style.display = 'none'; renderJobState(j); pollQueue();
   if (j.trang_thai === 'xong') { $('#jobFiles').innerHTML = filesHtml(j.tep, j.thu_muc); bindOpen(); toast('Xong! Đã lưu MP3 vào máy.'); }
   else if (j.link) $('#jobFiles').innerHTML = `<p class="hint">Xem chi tiết lỗi trên GitHub: <a href="${esc(j.link)}" target="_blank">${esc(j.link)}</a></p>`;
 }
@@ -460,11 +543,33 @@ $('#jobCancel').onclick = () => JOB && api('/api/viec/' + JOB + '/huy', {}).then
 // ── lịch sử
 async function loadHist() {
   const h = await api('/api/lich-su');
-  $('#hist').innerHTML = h.length ? h.map(x => `<div class="card" style="margin:10px 0;background:#fff"><div class="row"><b>${esc(x.ten)}</b><span class="pill ${x.trang_thai === 'xong' ? 'ok' : 'bad'}">${x.trang_thai === 'xong' ? 'xong' : x.trang_thai}</span><span class="hint" style="margin:0">${esc(x.luc)} · ${fmt(x.giay)}</span></div>${x.trang_thai === 'xong' ? filesHtml(x.tep || [], x.thu_muc) : ''}</div>`).join('')
+  $('#hist').innerHTML = h.length ? h.map(x => `<div class="card" style="margin:10px 0;background:#fff"><div class="row"><b>${esc(x.ten)}</b><span class="pill ${x.trang_thai === 'xong' ? 'ok' : 'bad'}">${x.trang_thai === 'xong' ? 'xong' : x.trang_thai}</span><span class="hint" style="margin:0">${esc(x.luc)} · ${fmt(x.giay)}${x.meta?.nhac ? ' · có nhạc nền' : ''}</span>
+      ${x.trang_thai === 'xong' && x.meta?.giong ? `<button class="b sm" style="margin-left:auto" data-redo="${x.id}">✎ Đọc lại vài câu</button>` : ''}</div>
+      ${x.trang_thai === 'xong' ? filesHtml(x.tep || [], x.thu_muc) : ''}<div class="redo" id="redo-${x.id}" style="display:none"></div></div>`).join('')
     : '<p class="hint">Chưa có bản đọc nào.</p>';
   bindOpen();
+  $$('[data-redo]').forEach(b => b.onclick = () => openRedo(b.dataset.redo, h.find(x => x.id === b.dataset.redo)));
 }
 $('#histReload').onclick = loadHist;
+let SNIP = null;
+async function openRedo(id, item) {
+  const box = $('#redo-' + id); if (box.style.display === '') { box.style.display = 'none'; return; }
+  let list; try { list = await api('/api/cau?id=' + encodeURIComponent(id)); } catch (e) { return toast(e.message, 6000); }
+  const mp3 = name => (item.tep || []).find(f => base(f) === name);
+  box.innerHTML = `<p class="hint" style="margin:0 0 6px">Nghe từng câu (▶), đánh dấu câu đọc chưa hay rồi bấm <b>Đọc lại câu đã chọn</b>. Câu khác giữ nguyên; file trong thư mục được cập nhật.</p>` +
+    list.map(c => `<label class="sent"><input type="checkbox" value="${esc(c.ma)}"><code>${c.chuong != null ? 'C' + c.chuong + ' · ' : ''}#${c.so}</code>
+      <button type="button" class="b sm" data-snip="${esc(mp3(c.tep) || '')}" data-a="${c.bat_dau}" data-b="${c.ket_thuc}">▶</button><span>${esc(c.noi_dung)}</span></label>`).join('') +
+    `<div class="row" style="margin-top:10px"><button class="b p" data-go>Đọc lại câu đã chọn</button></div>`;
+  box.style.display = '';
+  $$('[data-snip]', box).forEach(b => b.onclick = e => { e.preventDefault(); if (!b.dataset.snip) return toast('Không thấy file mp3 của chương này.');
+    if (SNIP) SNIP.pause(); SNIP = new Audio(fileUrl(b.dataset.snip)); const a = +b.dataset.a, z = +b.dataset.b;
+    SNIP.onloadedmetadata = () => { SNIP.currentTime = Math.max(0, a - 0.1); SNIP.play(); };
+    SNIP.ontimeupdate = () => { if (SNIP && SNIP.currentTime >= z + 0.15) SNIP.pause(); }; });
+  $('[data-go]', box).onclick = async () => {
+    const cau = $$('input:checked', box).map(i => i.value); if (!cau.length) return toast('Chọn ít nhất một câu.');
+    try { const j = await api('/api/doc-lai', {id, cau}); show('doc'); watchJob(j.id, j.ten + ' (đọc lại)'); pollQueue(); } catch (e) { toast(e.message, 7000); }
+  };
+}
 
 // ── tài liệu (markdown đơn giản)
 function md(src) {
@@ -498,6 +603,7 @@ async function loadDoc(name, sel) { if (DOCS[name]) return; const r = await fetc
   $(sel).innerHTML = md(DOCS[name]) + (name === 'GIAY-PHEP' && ST ? `<p class="hint">Phiên bản ứng dụng: ${esc(ST.phien_ban)}</p>` : ''); }
 
 // ── khởi động
+loadMusic(''); pollQueue();
 refresh().then(() => show((location.hash || '#' + ((ST.giong || []).length ? 'doc' : 'che-do')).slice(1))).catch(e => { $('#badge').textContent = 'Mất kết nối'; toast(e.message, 8000); });
 setInterval(() => { if (document.hidden || !$('#che-do').classList.contains('on')) return; refresh().catch(() => {}); }, 15000);
 </script>

@@ -58,6 +58,13 @@ jobs:
           path: ~/.cache/huggingface
           key: hf-vieneu-v3-turbo-fp32
 
+      - name: Bản nháp câu đã đọc (dùng lại giữa các lần, để "đọc lại câu" chỉ đọc đúng câu đó)
+        uses: actions/cache@v4
+        with:
+          path: nhap
+          key: nhap-${{ github.run_id }}
+          restore-keys: nhap-
+
       - name: Cài VieNeu-TTS (CPU)
         run: pip install -e ./vieneu
 
@@ -83,7 +90,12 @@ jobs:
                  "--giong-mau", os.path.join(root, job["giong"]), "--ra", os.path.abspath("ket-qua"),
                  "--toc-do", str(job.get("toc_do", 1.0)), "--nghi-cau", str(job.get("nghi_cau", 0.45)),
                  "--nghi-doan", str(job.get("nghi_doan", 0.9)), "--nhiet-do", str(job.get("nhiet_do", 0.8)),
-                 "--mp3-tat-ca", "--xoa-wav"]
+                 "--mp3-tat-ca", "--xoa-wav", "--nhap", os.path.abspath("nhap")]
+          if job.get("doc_lai"):
+              cmd += ["--doc-lai-cau", job["doc_lai"]]
+          if job.get("nhac"):
+              cmd += ["--nhac-nen", os.path.join(root, job["nhac"]), "--nhac-db", str(job.get("nhac_db", -22)),
+                      "--nhac-ha", str(job.get("nhac_ha", -12))]
           if job.get("tu_dien", "").strip():
               open("tu-dien.txt", "w", encoding="utf-8").write(job["tu_dien"])
               cmd += ["--tu-dien", os.path.abspath("tu-dien.txt")]

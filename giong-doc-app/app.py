@@ -39,12 +39,15 @@ from pathlib import Path
 import phan_tich
 
 APP_NAME = "Bếp Cô Kỹ – Giọng Đọc"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 APP_DIR = Path(__file__).resolve().parent
 UI_DIR = APP_DIR / "ui"
 DATA = Path(os.environ.get("GIONGDOC_DATA") or (APP_DIR / "du-lieu"))
 GIONG_DIR = DATA / "giong"
 VIEC_DIR = DATA / "viec"
+NHAC_DIR = DATA / "nhac"
+NHAP_DIR = DATA / "nhap"
+NHAC_EXT = (".mp3", ".wav", ".flac", ".ogg")
 SETTINGS_FILE = DATA / "cai-dat.json"
 HISTORY_FILE = DATA / "lich-su.json"
 DICT_FILE = DATA / "tu-dien-phat-am.txt"
@@ -53,7 +56,7 @@ WORKFLOW_PATH = ".github/workflows/doc-ung-dung.yml"
 MODEL_REPO_DIR = "models--pnnbao-ump--VieNeu-TTS-v3-Turbo"
 IS_WIN = os.name == "nt"
 
-for d in (GIONG_DIR, VIEC_DIR):
+for d in (GIONG_DIR, VIEC_DIR, NHAC_DIR, NHAP_DIR):
     d.mkdir(parents=True, exist_ok=True)
 
 _lock = threading.RLock()
@@ -365,12 +368,14 @@ def github_from(s: dict) -> GitHub:
 
 # ── Việc (job) ────────────────────────────────────────────────────────────────
 JOBS: dict[str, "Job"] = {}
+RUN_LOCK = threading.Lock()      # hàng đợi: mỗi lúc chỉ đọc một việc
 PROGRESS = re.compile(r"\[(\d+)/(\d+)\]")
 
 
 class Job:
-    def __init__(self, kind: str, ten: str):
+    def __init__(self, kind: str, ten: str, meta: dict | None = None):
         self.id = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:4]
+        self.meta = meta or {}
         self.kind, self.ten = kind, ten
         self.trang_thai = "dang-chay"
         self.log: list[str] = []
@@ -400,7 +405,7 @@ class Job:
     def as_dict(self) -> dict:
         return {"id": self.id, "loai": self.kind, "ten": self.ten, "trang_thai": self.trang_thai,
                 "log": self.log[-300:], "tien_do": round(self.tien_do, 3), "thu_muc": self.thu_muc,
-                "tep": self.tep, "loi": self.loi, "link": self.link,
+                "tep": self.tep, "loi": self.loi, "link": self.link, "meta": self.meta,
                 "giay": round((self.ket_thuc or time.time()) - self.bat_dau)}
 
     def finish(self, ok: bool, err: str = "") -> None:
@@ -410,8 +415,10 @@ class Job:
         self.ket_thuc = time.time()
         if self.kind == "doc":
             hist = read_json(HISTORY_FILE, [])
+            hist = [h for h in hist if not (self.meta.get("doc_lai") and h.get("thu_muc") == self.thu_muc)]
             hist.insert(0, {"id": self.id, "ten": self.ten, "luc": now_text(), "trang_thai": self.trang_thai,
-                            "thu_muc": self.thu_muc, "tep": self.tep, "giay": round(self.ket_thuc - self.bat_dau)})
+                            "thu_muc": self.thu_muc, "tep": self.tep, "giay": round(self.ket_thuc - self.bat_dau),
+                            "meta": self.meta})
             write_json(HISTORY_FILE, hist[:200])
 
 
@@ -478,11 +485,27 @@ def _collect_outputs(out: Path, keep_wav: bool) -> list[str]:
     return [str(p) for p in files if p.suffix in (".mp3", ".wav", ".srt", ".csv", ".txt")]
 
 
+def music_file(name: str | None) -> Path | None:
+    if not name:
+        return None
+    p = NHAC_DIR / Path(name).name
+    if not p.is_file():
+        raise ValueError(f"Không thấy file nhạc nền '{name}'.")
+    return p
+
+
 def run_offline(job: Job, s: dict, text_file: Path, voice: dict, out: Path) -> None:
     folder = Path(s["thu_muc_offline"])
+    m = job.meta
     args = [str(text_file), "--giong-mau", voice["_wav"], "--ra", str(out),
             "--toc-do", str(voice["toc_do"]), "--nghi-cau", str(voice["nghi_cau"]),
-            "--nghi-doan", str(voice["nghi_doan"]), "--nhiet-do", str(voice["nhiet_do"]), "--mp3-tat-ca"]
+            "--nghi-doan", str(voice["nghi_doan"]), "--nhiet-do", str(voice["nhiet_do"]), "--mp3-tat-ca",
+            "--nhap", str(NHAP_DIR / voice["id"])]
+    if m.get("doc_lai"):
+        args += ["--doc-lai-cau", m["doc_lai"]]
+    if m.get("nhac"):
+        args += ["--nhac-nen", str(music_file(m["nhac"])), "--nhac-db", str(m.get("nhac_db", -22)),
+                 "--nhac-ha", str(m.get("nhac_ha", -12))]
     if DICT_FILE.is_file() and DICT_FILE.read_text(encoding="utf-8").strip():
         args += ["--tu-dien", str(DICT_FILE)]
     if s.get("int8"):
@@ -517,8 +540,16 @@ def run_online(job: Job, s: dict, text: str, voice: dict, out: Path) -> None:
     gh.put_file(f"jobs/{jid}.txt", text.encode("utf-8"), f"Văn bản {job.ten}")
     cfg = {"id": jid, "ten": job.ten, "kich_ban": f"jobs/{jid}.txt", "giong": vpath,
            "toc_do": voice["toc_do"], "nghi_cau": voice["nghi_cau"], "nghi_doan": voice["nghi_doan"],
-           "nhiet_do": voice["nhiet_do"],
+           "nhiet_do": voice["nhiet_do"], "doc_lai": job.meta.get("doc_lai", ""),
            "tu_dien": DICT_FILE.read_text(encoding="utf-8") if DICT_FILE.is_file() else ""}
+    if job.meta.get("nhac"):
+        mf = music_file(job.meta["nhac"])
+        data = mf.read_bytes()
+        mpath = f"nhac/{hashlib.sha1(data).hexdigest()[:10]}{mf.suffix.lower()}"
+        if gh.file_sha(mpath) is None:
+            job.write("Tải nhạc nền lên (một lần cho mỗi bản nhạc)…")
+            gh.put_file(mpath, data, f"Nhạc nền {mf.name}")
+        cfg.update({"nhac": mpath, "nhac_db": job.meta.get("nhac_db", -22), "nhac_ha": job.meta.get("nhac_ha", -12)})
     sha = gh.put_file(f"jobs/{jid}.json", json.dumps(cfg, ensure_ascii=False, indent=1).encode("utf-8"),
                       f"Đọc: {job.ten}")
     job.write("Đã gửi. Đang chờ GitHub nhận việc…")
@@ -562,9 +593,26 @@ def run_online(job: Job, s: dict, text: str, voice: dict, out: Path) -> None:
 
 
 def run_job(job: Job, s: dict, mode: str, text: str, voice: dict) -> None:
+    if not RUN_LOCK.acquire(blocking=False):
+        job.trang_thai = "cho"
+        job.write("Đang xếp hàng — chờ việc trước đọc xong…")
+        while not RUN_LOCK.acquire(timeout=1):
+            if job.huy:
+                job.finish(False, "Đã huỷ khi đang chờ.")
+                return
+        job.trang_thai = "dang-chay"
+        job.bat_dau = time.time()
+    try:
+        _run_job(job, s, mode, text, voice)
+    finally:
+        RUN_LOCK.release()
+
+
+def _run_job(job: Job, s: dict, mode: str, text: str, voice: dict) -> None:
     try:
         stamp = datetime.now().strftime("%Y%m%d-%H%M")
-        out = Path(s["thu_muc_ket_qua"]) / f"{stamp} {slugify(job.ten, 50)} - {slugify(voice['ten'], 24)}"
+        out = Path(job.meta["thu_muc"]) if job.meta.get("thu_muc") else \
+            Path(s["thu_muc_ket_qua"]) / f"{stamp} {slugify(job.ten, 50)} - {slugify(voice['ten'], 24)}"
         out.mkdir(parents=True, exist_ok=True)
         job.thu_muc = str(out)
         work = VIEC_DIR / job.id
@@ -585,6 +633,24 @@ def run_job(job: Job, s: dict, mode: str, text: str, voice: dict) -> None:
         if not isinstance(e, (RuntimeError, ValueError)):
             job.write(traceback.format_exc())
         job.finish(False, str(e))
+
+
+def sentences_of(hist_id: str) -> list[dict]:
+    import csv
+    h = next((x for x in read_json(HISTORY_FILE, []) if x.get("id") == hist_id), None)
+    if not h:
+        raise ValueError("Không tìm thấy bản đọc này.")
+    out = []
+    for f in sorted(Path(h["thu_muc"]).glob("*-moc.csv")):
+        m = re.match(r"chuong-(\d+)", f.name)
+        so = int(m.group(1)) if m else None
+        with open(f, encoding="utf-8-sig") as fh:
+            for i, r in enumerate(csv.DictReader(fh), 1):
+                out.append({"ma": f"{so}:{i}" if so is not None else str(i), "chuong": so, "so": i,
+                            "doan": int(r["doan"]), "bat_dau": float(r["bat_dau_giay"]),
+                            "ket_thuc": float(r["ket_thuc_giay"]), "noi_dung": r["noi_dung"],
+                            "tep": f.name.replace("-moc.csv", ".mp3")})
+    return out
 
 
 def choose_mode(s: dict, asked: str | None) -> str:
@@ -671,7 +737,13 @@ class Handler(BaseHTTPRequestHandler):
                 job = JOBS.get(m.group(1))
                 return self._json(job.as_dict()) if job else self._json({"loi": "Không có việc này."}, 404)
             if u.path == "/api/viec":
-                return self._json([j.as_dict() for j in JOBS.values() if j.trang_thai == "dang-chay"])
+                return self._json([{k: v for k, v in j.as_dict().items() if k != "log"}
+                                   for j in JOBS.values() if j.kind == "doc" and j.trang_thai in ("dang-chay", "cho")])
+            if u.path == "/api/nhac":
+                return self._json([{"ten": p.name, "kb": p.stat().st_size // 1024}
+                                   for p in sorted(NHAC_DIR.iterdir()) if p.suffix.lower() in NHAC_EXT])
+            if u.path == "/api/cau":
+                return self._json(sentences_of(q.get("id", [""])[0]))
             if u.path == "/api/lich-su":
                 return self._json(read_json(HISTORY_FILE, []))
             if u.path == "/api/tep":
@@ -730,6 +802,33 @@ class Handler(BaseHTTPRequestHandler):
                 job = Job("cai-dat", "Cài đặt offline")
                 threading.Thread(target=offline_setup, args=(job, s), daemon=True).start()
                 return self._json(job.as_dict())
+            if u.path == "/api/nhac":
+                name = Path(body.get("ten") or "nhac.mp3").name
+                stem, ext = os.path.splitext(name)
+                if ext.lower() not in NHAC_EXT:
+                    raise ValueError("Nhạc nền cần dạng mp3, wav, flac hoặc ogg.")
+                (NHAC_DIR / f"{slugify(stem, 50)}{ext.lower()}").write_bytes(base64.b64decode(body.get("base64", "")))
+                return self._json({"ok": True, "ten": f"{slugify(stem, 50)}{ext.lower()}"})
+            if u.path == "/api/nhac/xoa":
+                p = NHAC_DIR / Path(body.get("ten", "")).name
+                if p.is_file():
+                    p.unlink()
+                return self._json({"ok": True})
+            if u.path == "/api/doc-lai":
+                h = next((x for x in read_json(HISTORY_FILE, []) if x.get("id") == body.get("id")), None)
+                if not h or not h.get("meta", {}).get("giong"):
+                    raise ValueError("Bản này làm bằng phiên bản cũ, chưa đọc lại từng câu được. Hãy đọc lại cả bản.")
+                cau = [str(c) for c in body.get("cau") or []]
+                if not cau:
+                    raise ValueError("Chọn ít nhất một câu.")
+                text = (Path(h["thu_muc"]) / "kich-ban.txt").read_text(encoding="utf-8")
+                voice = get_voice(h["meta"]["giong"])
+                mode = choose_mode(s, h["meta"].get("che_do_dung"))
+                meta = {**h["meta"], "doc_lai": ",".join(cau), "thu_muc": h["thu_muc"]}
+                job = Job("doc", h["ten"], meta)
+                job.write(f"Đọc lại {len(cau)} câu: {', '.join(cau)} · giọng {voice['ten']}")
+                threading.Thread(target=run_job, args=(job, s, mode, text, voice), daemon=True).start()
+                return self._json(job.as_dict())
             if u.path == "/api/chay":
                 text = (body.get("noi_dung") or "").strip()
                 chuong = {int(x) for x in body.get("chuong") or []}
@@ -742,8 +841,14 @@ class Handler(BaseHTTPRequestHandler):
                 if mode == "offline" and not offline_status(s)["co_ma_nguon"]:
                     raise ValueError("Chế độ offline chưa có thư mục mã nguồn VieNeu-TTS.")
                 ten = (body.get("ten") or "").strip() or "Bản đọc"
-                job = Job("doc", ten)
-                job.write(f"Giọng: {voice['ten']} · tốc độ {voice['toc_do']} · chế độ {mode.upper()}")
+                meta = {"giong": voice["id"], "che_do_dung": mode}
+                if body.get("nhac"):
+                    music_file(body["nhac"])
+                    meta.update({"nhac": body["nhac"], "nhac_db": float(body.get("nhac_db") or -22),
+                                 "nhac_ha": float(body.get("nhac_ha") or -12)})
+                job = Job("doc", ten, meta)
+                job.write(f"Giọng: {voice['ten']} · tốc độ {voice['toc_do']} · chế độ {mode.upper()}"
+                          + (f" · nhạc nền {body['nhac']}" if body.get("nhac") else ""))
                 threading.Thread(target=run_job, args=(job, s, mode, text, voice), daemon=True).start()
                 return self._json(job.as_dict())
             m = re.fullmatch(r"/api/viec/([\w-]+)/huy", u.path)
