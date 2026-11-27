@@ -45,6 +45,7 @@ with Instant Voice Cloning. https://huggingface.co/pnnbao-ump/VieNeu-TTS
 
 ## Các phiên bản
 
+- **1.1.1**: cài đặt tải từng phần nhỏ cho mạng yếu (gói thư viện 17 × 4 MB, mô hình tải tiếp khi đứt); chỉ cài thư viện tối thiểu; đọc offline không cần mạng.
 - **1.1.0** (27/11/2026):
   - nhạc nền tự hạ nhỏ khi có giọng;
   - đọc lại từng câu, có bản nháp dùng chung;

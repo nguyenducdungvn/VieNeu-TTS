@@ -33,6 +33,13 @@ Có ba lựa chọn:
 
 **Mạng yếu, bị đứt giữa chừng:** cứ bấm lại **Cài đặt / tải mô hình**. Phần đã tải được giữ lại, máy chỉ tải tiếp phần còn thiếu.
 
+Trên Windows, bước cài này **tải từng phần nhỏ**:
+
+- **Thư viện Python**: 17 phần, mỗi phần 4 MB (tổng 66 MB), lấy từ GitHub. Phần nào đứt mạng thì tải tiếp từ đúng chỗ dừng. Mỗi phần được kiểm tra mã SHA-256; phần nào hỏng thì chỉ tải lại phần đó. Ứng dụng chỉ cài 9 thư viện cần cho việc đọc, không cài gói giao diện web nặng (gradio).
+- **Mô hình** (khoảng 1 GB): tải lần lượt từng file. File đang tải dở được giữ lại và tải tiếp; mạng đứt thì tự chờ rồi thử lại, tối đa 200 lần mỗi file.
+
+Có thể chạy thay bằng file `VieNeu-TTS\bep-co-ky\1-CAI-DAT.bat`. Tắt máy giữa chừng cũng không sao: chạy lại là tải tiếp.
+
 Ô **Chế độ nhanh int8** đọc nhanh gấp khoảng 3 lần, nhưng chỉ dùng cho CPU đời mới (Intel thế hệ 10 trở lên, AMD Ryzen 5000 trở lên). Nếu tiếng bị rè thì bỏ chọn ô này.
 
 ### 2.2. Cài chế độ Online (một lần)

@@ -39,7 +39,7 @@ from pathlib import Path
 import phan_tich
 
 APP_NAME = "Bếp Cô Kỹ – Giọng Đọc"
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 APP_DIR = Path(__file__).resolve().parent
 UI_DIR = APP_DIR / "ui"
 DATA = Path(os.environ.get("GIONGDOC_DATA") or (APP_DIR / "du-lieu"))
@@ -447,6 +447,21 @@ def _stream(job: Job, cmd: list[str], cwd: str | None = None, env: dict | None =
 
 def offline_setup(job: Job, s: dict) -> None:
     folder = Path(s["thu_muc_offline"])
+    ps1 = folder / "bep-co-ky" / "cai-dat-tung-phan.ps1"
+    if IS_WIN and ps1.is_file():
+        try:
+            job.write("Cài đặt tải TỪNG PHẦN NHỎ (hợp mạng yếu): đứt mạng thì tự tải tiếp, đóng rồi bấm lại vẫn giữ phần đã tải.")
+            cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ps1)]
+            if s.get("int8"):
+                cmd.append("-Int8")
+            if _stream(job, cmd, cwd=str(folder)):
+                raise RuntimeError("Chưa xong — bấm lại 'Cài đặt / tải mô hình' để tải tiếp phần còn thiếu.")
+            job.write("✅ Cài đặt offline xong. Từ giờ đọc không cần mạng.")
+            job.finish(True)
+        except Exception as e:
+            job.write(f"❌ {e}")
+            job.finish(False, str(e))
+        return
     uv = find_uv()
     try:
         if not uv:
@@ -512,12 +527,13 @@ def run_offline(job: Job, s: dict, text_file: Path, voice: dict, out: Path) -> N
         args.append("--int8")
     env = {"HF_HUB_OFFLINE": "1"} if model_cached() else {}
     uv, py = find_uv(), venv_python(folder)
-    if uv:
+    if py:
+        cmd = [str(py), "-m", "apps.kich_ban", *args]
+        env["PYTHONPATH"] = str(folder / "src")
+    elif uv:
         cmd = [uv, "run", "--project", str(folder), "vieneu-kichban", *args]
         if model_cached():
             env["UV_OFFLINE"] = "1"
-    elif py:
-        cmd = [str(py), "-m", "apps.kich_ban", *args]
     else:
         raise RuntimeError("Chưa cài môi trường offline. Vào tab Chế độ chạy và bấm 'Cài đặt / tải mô hình'.")
     job.write("Chế độ OFFLINE — đọc trên máy này." + (" (không dùng mạng)" if env else ""))

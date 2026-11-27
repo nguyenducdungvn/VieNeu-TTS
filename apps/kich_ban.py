@@ -270,8 +270,43 @@ def trim_silence(x: np.ndarray, sr: int, threshold_db: float = -45.0, keep_ms: f
 def change_speed(x: np.ndarray, speed: float, sr: int) -> np.ndarray:
     if abs(speed - 1.0) < 1e-3 or x.size == 0:
         return x
-    import librosa   # chỉ cần khi đổi tốc độ
+    try:
+        import librosa   # chỉ cần khi đổi tốc độ
+    except ImportError:
+        return _stretch_ola(x.astype(np.float32), float(speed), sr)
     return librosa.effects.time_stretch(x.astype(np.float32), rate=float(speed)).astype(np.float32)
+
+
+def _stretch_ola(x: np.ndarray, speed: float, sr: int) -> np.ndarray:
+    """Đổi tốc độ không đổi cao độ khi máy không có librosa (gói cài tối thiểu):
+    WSOLA đơn giản — cắt khung 40 ms, dịch theo tốc độ, tìm chỗ khớp sóng rồi chồng mờ."""
+    win = int(sr * 0.04)
+    hop_out = win // 2
+    hop_in = hop_out * speed
+    tol = win // 4
+    w = np.hanning(win).astype(np.float32)
+    n_out = int(len(x) / speed) + win
+    out = np.zeros(n_out, dtype=np.float32)
+    norm = np.zeros(n_out, dtype=np.float32)
+    pos_in, pos_out, prev = 0.0, 0, None
+    while int(pos_in) + win + tol < len(x) and pos_out + win < n_out:
+        c = int(pos_in)
+        if prev is not None:
+            lo, hi = max(0, c - tol), min(len(x) - win, c + tol)
+            best, score = c, -1e9
+            for k in range(lo, hi, 4):
+                v = float(np.dot(x[k:k + hop_out], prev))
+                if v > score:
+                    best, score = k, v
+            c = best
+        seg = x[c:c + win]
+        out[pos_out:pos_out + win] += seg * w
+        norm[pos_out:pos_out + win] += w
+        prev = x[c + hop_out:c + hop_out + hop_out]
+        pos_in += hop_in
+        pos_out += hop_out
+    norm[norm < 1e-3] = 1.0
+    return (out / norm)[:pos_out].astype(np.float32)
 
 
 def assemble(clips: list[list[np.ndarray]], texts: list[list[str]], sr: int,
