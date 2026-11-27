@@ -95,3 +95,16 @@ def test_wrap_subtitle_two_lines_max():
 def test_chapter_selection():
     assert kb._parse_chapters("1,3-5") == {1, 3, 4, 5}
     assert kb._parse_chapters(None) is None
+
+
+def test_mp3_all_and_drop_wav(tmp_path):
+    if "MP3" not in sf.available_formats():
+        return
+    sr = 16000
+    ch = kb.prepare(kb.parse_script(SCRIPT)[0], kb.DEFAULT_DICTIONARY)
+    res = kb.render_chapter(ch, tmp_path, lambda t: 0.2 * np.ones(sr // 2, dtype=np.float32), "v", sr=sr,
+                            mp3_all=True, keep_wav=False, log=lambda *_: None)
+    names = sorted(p.name for p in tmp_path.iterdir() if p.is_file())
+    assert "chuong-01.mp3" in names and "chuong-01-doan-02.mp3" in names
+    assert not any(n.endswith(".wav") for n in names)
+    assert all(f.is_file() for f in res["files"])

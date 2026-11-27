@@ -1,0 +1,100 @@
+name: Đọc giọng (ứng dụng Giọng Đọc)
+
+# Đặt file này trong repo GitHub RIÊNG TƯ của bạn (ứng dụng tự cài được).
+# Ứng dụng đẩy lên: giong/<giọng>.wav, jobs/<id>.txt và cuối cùng jobs/<id>.json.
+# File .json mới kích hoạt lần chạy này; kết quả mp3 trả về dạng artifact,
+# ứng dụng tự tải về máy rồi GitHub xoá sau 3 ngày.
+
+run-name: "Đọc: ${{ github.event.head_commit.message || inputs.job }}"
+
+on:
+  push:
+    branches: [main]
+    paths: ["jobs/*.json"]
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "Mã việc (tên file trong jobs/, bỏ .json)"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: doc-${{ github.sha }}-${{ inputs.job }}
+  cancel-in-progress: false
+
+env:
+  VIENEU_REPO: nguyenducdungvn/VieNeu-TTS   # mã nguồn công khai có lệnh vieneu-kichban
+  PYTHONUTF8: "1"
+
+jobs:
+  doc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Lấy việc cần đọc
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          path: viec
+
+      - name: Lấy mã nguồn VieNeu-TTS
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.VIENEU_REPO }}
+          path: vieneu
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: vieneu/pyproject.toml
+
+      - name: Bộ nhớ đệm mô hình
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-vieneu-v3-turbo-fp32
+
+      - name: Cài VieNeu-TTS (CPU)
+        run: pip install -e ./vieneu
+
+      - name: Tìm file việc
+        id: job
+        working-directory: viec
+        run: |
+          if [ -n "${{ inputs.job }}" ]; then f="jobs/${{ inputs.job }}.json"
+          else f=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'jobs/*.json' | head -1); fi
+          test -f "$f" || { echo "Không thấy file việc"; exit 1; }
+          echo "file=$f" >> "$GITHUB_OUTPUT"
+          echo "id=$(basename "$f" .json)" >> "$GITHUB_OUTPUT"
+
+      - name: Đọc bằng giọng mẫu
+        env:
+          JOB_FILE: viec/${{ steps.job.outputs.file }}
+        run: |
+          python - <<'EOF'
+          import json, os, subprocess, sys
+          job = json.load(open(os.environ["JOB_FILE"], encoding="utf-8"))
+          root = os.path.abspath("viec")
+          cmd = [sys.executable, "-m", "apps.kich_ban", os.path.join(root, job["kich_ban"]),
+                 "--giong-mau", os.path.join(root, job["giong"]), "--ra", os.path.abspath("ket-qua"),
+                 "--toc-do", str(job.get("toc_do", 1.0)), "--nghi-cau", str(job.get("nghi_cau", 0.45)),
+                 "--nghi-doan", str(job.get("nghi_doan", 0.9)), "--nhiet-do", str(job.get("nhiet_do", 0.8)),
+                 "--mp3-tat-ca", "--xoa-wav"]
+          if job.get("tu_dien", "").strip():
+              open("tu-dien.txt", "w", encoding="utf-8").write(job["tu_dien"])
+              cmd += ["--tu-dien", os.path.abspath("tu-dien.txt")]
+          subprocess.run(cmd, check=True, cwd="vieneu")
+          EOF
+          rm -rf ket-qua/.nhap
+          ls -la ket-qua
+
+      - name: Trả kết quả
+        uses: actions/upload-artifact@v4
+        with:
+          name: ket-qua-${{ steps.job.outputs.id }}
+          path: ket-qua
+          retention-days: 3

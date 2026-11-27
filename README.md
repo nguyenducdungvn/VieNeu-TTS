@@ -1,4 +1,5 @@
 > **Bản fork cho kênh Bếp Cô Kỹ:** thêm công cụ `vieneu-kichban` đọc kịch bản nhiều chương bằng giọng nhân bản của bạn, xuất wav/mp3 + phụ đề .srt + mốc giờ. Xem [bep-co-ky/HUONG-DAN.md](bep-co-ky/HUONG-DAN.md).
+> Có thêm **ứng dụng giao diện** `giong-doc-app` (Offline / Online, nhiều cấu hình giọng, xuất MP3): bấm đúp `giong-doc-app/CHAY-UNG-DUNG.bat`, xem [giong-doc-app/HUONG-DAN-SU-DUNG.md](giong-doc-app/HUONG-DAN-SU-DUNG.md).
 
 # 🦜 VieNeu-TTS
 

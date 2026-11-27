@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bếp Cô Kỹ – Giọng Đọc</title>
+<style>
+:root{--bg:#F6EEDF;--card:#FFFBF3;--ink:#2A1A12;--muted:#6E5A4C;--main:#9A4522;--main2:#7B3618;--accent:#E3A22F;--line:#E4D5BC;--ok:#3F7A3A;--bad:#B3261E;--soft:#F1E4CC}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:14px 24px;background:var(--ink);color:var(--soft)}
+header .logo{width:38px;height:38px;border-radius:50%;background:var(--main);display:grid;place-items:center}
+header h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px}
+header .sub{font-size:12.5px;color:#C9B89F}
+header .badge{margin-left:auto;font-size:12.5px;padding:5px 11px;border-radius:999px;background:#3B2A20;color:#F1E4CC;white-space:nowrap}
+nav{display:flex;gap:4px;padding:0 20px;background:var(--soft);border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{border:0;background:none;padding:12px 14px;font:inherit;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+nav button.on{color:var(--main2);border-bottom-color:var(--main);font-weight:600}
+main{max-width:1060px;margin:0 auto;padding:22px 20px 60px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:17px}.card h3{margin:14px 0 6px;font-size:15px}
+.hint{color:var(--muted);font-size:13.5px;margin:2px 0 10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:0 0 auto}
+.grow{flex:1 1 260px!important}
+label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input[type=text],input[type=password],select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;font:inherit;color:var(--ink)}
+textarea{min-height:220px;resize:vertical;line-height:1.55}
+button.b{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;border-radius:9px;font:inherit;cursor:pointer}
+button.b:hover{border-color:var(--main)}
+button.p{background:var(--main);border-color:var(--main);color:#fff;font-weight:600}
+button.p:hover{background:var(--main2)}
+button.big{padding:13px 22px;font-size:16px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:8px}
+.mode{border:2px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;background:#fff}
+.mode.on{border-color:var(--main);background:#FFF6EA}
+.mode b{display:block}.mode small{color:var(--muted)}
+.checks{list-style:none;padding:0;margin:8px 0}.checks li{padding:3px 0}
+.y{color:var(--ok);font-weight:700}.n{color:var(--bad);font-weight:700}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;background:var(--soft);color:var(--main2);margin-left:6px}
+.pill.ok{background:#E3F0DF;color:var(--ok)}.pill.bad{background:#F8E1DE;color:var(--bad)}
+.drop{border:2px dashed #CDB894;border-radius:12px;padding:18px;text-align:center;color:var(--muted);background:#FFFDF8;cursor:pointer}
+.drop.over{background:#FFF1D9;border-color:var(--main)}
+canvas{width:100%;height:130px;display:block;background:#2A1A12;border-radius:10px}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 18px}
+.sliders label{font-size:13px;color:var(--muted)}.sliders input{width:100%}
+.voices{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.voice{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+.voice b{font-size:15.5px}.voice .meta{font-size:12.5px;color:var(--muted);margin:2px 0 8px}
+.voice audio{width:100%;height:34px}
+.chap{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-bottom:1px solid var(--soft)}
+.chap:last-child{border-bottom:0}.chap small{color:var(--muted)}
+.bar{height:10px;background:var(--soft);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .4s}
+pre.log{background:#1E130D;color:#EADBC4;padding:12px;border-radius:10px;max-height:300px;overflow:auto;font:12.5px/1.45 Consolas,ui-monospace,monospace;white-space:pre-wrap;margin:10px 0 0}
+.files{margin-top:12px}.file{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--soft);flex-wrap:wrap}
+.file span{flex:1 1 240px;font-size:14px;word-break:break-all}.file audio{height:32px;flex:1 1 260px}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:11px 16px;border-radius:10px;opacity:0;transition:opacity .3s;max-width:420px;z-index:9}
+.toast.on{opacity:1}
+.doc h1{font-size:22px}.doc h2{font-size:18px;margin-top:26px;border-bottom:1px solid var(--line);padding-bottom:4px}.doc h3{font-size:15.5px;margin-top:18px}
+.doc code{background:var(--soft);padding:1px 5px;border-radius:5px;font-size:13px}
+.doc pre{background:var(--soft);padding:10px;border-radius:8px;overflow:auto}
+.doc blockquote{margin:10px 0;padding:8px 14px;border-left:4px solid var(--accent);background:#FFF8EA}
+.doc table{border-collapse:collapse;width:100%}.doc td,.doc th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:800px){.split{grid-template-columns:1fr}}
+.warn{background:#FFF3DA;border:1px solid #F0D28F;border-radius:10px;padding:10px 12px;font-size:13.5px}
+details summary{cursor:pointer;color:var(--main2);font-weight:600;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg width="26" height="26" viewBox="0 0 26 26"><g transform="translate(13 13)"><g fill="#F1E4CC"><path id="pd" d="M0 0 Q3 -2.6 10 -1.2 Q11 0 10 1.2 Q3 2.6 0 0Z"/><use href="#pd" transform="rotate(45)"/><use href="#pd" transform="rotate(90)"/><use href="#pd" transform="rotate(135)"/><use href="#pd" transform="rotate(180)"/><use href="#pd" transform="rotate(225)"/><use href="#pd" transform="rotate(270)"/><use href="#pd" transform="rotate(315)"/></g><circle r="2" fill="#E3A22F"/></g></svg></div>
+  <div><h1>Bếp Cô Kỹ – Giọng Đọc</h1><div class="sub">Đọc kịch bản bằng giọng của bạn · xuất MP3</div></div>
+  <div class="badge" id="badge">Đang kết nối…</div>
+</header>
+<nav id="nav">
+  <button data-t="che-do">① Chế độ chạy</button>
+  <button data-t="giong">② Giọng mẫu</button>
+  <button data-t="doc">③ Đọc văn bản</button>
+  <button data-t="ket-qua">④ Kết quả</button>
+  <button data-t="huong-dan">Hướng dẫn</button>
+  <button data-t="gioi-thieu">Giới thiệu</button>
+</nav>
+<main>
+
+<!-- ① CHẾ ĐỘ CHẠY -->
+<section id="che-do">
+  <div class="card">
+    <h2>Chọn cách chạy</h2>
+    <p class="hint">Ứng dụng có hai cách đọc. <b>Tự động</b> sẽ dùng Offline khi máy đã cài xong, nếu chưa thì dùng Online.</p>
+    <div class="modes" id="modes">
+      <div class="mode" data-m="tu-dong"><b>Tự động</b><small>Offline nếu sẵn sàng, không thì Online</small></div>
+      <div class="mode" data-m="offline"><b>Offline – trên máy này</b><small>Không cần mạng sau khi cài một lần</small></div>
+      <div class="mode" data-m="online"><b>Online – qua GitHub</b><small>Máy yếu / chưa tải được mô hình</small></div>
+    </div>
+  </div>
+  <div class="split">
+    <div class="card">
+      <h2>Offline <span class="pill" id="offPill">…</span></h2>
+      <p class="hint">Trỏ tới thư mục mã nguồn <b>VieNeu-TTS</b> đã tải về (thư mục có <code>pyproject.toml</code> và <code>apps</code>).</p>
+      <label class="f">Thư mục mã nguồn VieNeu-TTS</label>
+      <div class="row"><input type="text" id="offDir" class="grow" placeholder="D:\...\VieNeu-TTS"><button class="b" id="offSave">Lưu</button></div>
+      <ul class="checks" id="offChecks"></ul>
+      <p class="hint" id="offHint"></p>
+      <div class="row"><button class="b p" id="offSetup">Cài đặt / tải mô hình</button><label class="row" style="gap:6px;font-size:13.5px"><input type="checkbox" id="int8"> Chế độ nhanh int8 (CPU đời mới)</label></div>
+      <div id="setupBox" style="display:none"><div class="bar" style="margin-top:12px"><i id="setupBar"></i></div><pre class="log" id="setupLog"></pre></div>
+    </div>
+    <div class="card">
+      <h2>Online <span class="pill" id="onPill">…</span></h2>
+      <p class="hint">Gửi việc lên một repo GitHub <b>riêng tư</b> của bạn; GitHub đọc rồi ứng dụng tải MP3 về. Cách tạo token có trong tab Hướng dẫn.</p>
+      <label class="f">Repo riêng tư (chủ/tên)</label>
+      <input type="text" id="ghRepo" placeholder="nguyenducdungvn/bep-co-ky-giong-doc">
+      <label class="f">Token GitHub <span id="tokState" class="pill"></span></label>
+      <input type="password" id="ghToken" placeholder="Dán token mới vào đây (để trống = giữ token cũ)" autocomplete="off">
+      <div class="row" style="margin-top:10px"><button class="b" id="ghSave">Lưu</button><button class="b" id="ghCheck">Kiểm tra kết nối</button><button class="b" id="ghWf" style="display:none">Cài workflow vào repo</button><button class="b" id="ghDel">Xoá token</button></div>
+      <p class="hint" id="ghMsg" style="margin-top:10px"></p>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Nơi lưu kết quả</h2>
+    <div class="row"><input type="text" id="outDir" class="grow"><button class="b" id="outSave">Lưu</button><button class="b" id="outOpen">Mở thư mục</button></div>
+    <label class="row" style="gap:6px;font-size:13.5px;margin-top:8px"><input type="checkbox" id="keepWav"> Giữ cả file WAV (mặc định chỉ giữ MP3)</label>
+  </div>
+</section>
+
+<!-- ② GIỌNG MẪU -->
+<section id="giong">
+  <div class="card">
+    <h2>Các cấu hình giọng đã lưu</h2>
+    <p class="hint">Mỗi cấu hình = một đoạn giọng mẫu + tốc độ, khoảng nghỉ, độ biến hoá. Lưu được nhiều giọng (giọng kể chuyện, giọng quảng cáo, giọng người khác đã đồng ý…).</p>
+    <div class="voices" id="voiceList"></div>
+  </div>
+  <div class="card">
+    <h2 id="vfTitle">Thêm giọng mới</h2>
+    <div class="row"><div class="grow"><label class="f">Tên giọng *</label><input type="text" id="vName" placeholder="VD: Cô Kỹ – kể chuyện"></div>
+      <div class="grow"><label class="f">Ghi chú</label><input type="text" id="vDesc" placeholder="VD: đọc chậm, ấm, dùng cho phim tài liệu"></div></div>
+    <label class="f">Đoạn giọng mẫu (nên 6–12 giây, nói liền, phòng yên tĩnh)</label>
+    <div class="drop" id="vDrop">Thả file ghi âm vào đây (.m4a .mp3 .wav .ogg .webm…) hoặc <u>bấm để chọn file</u><input type="file" id="vFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm,.aac,.flac" hidden></div>
+    <div class="row" style="margin-top:8px"><button class="b" id="recBtn">● Thu trực tiếp bằng micro</button><span class="hint" id="recState" style="margin:0"></span></div>
+    <div id="editor" style="display:none;margin-top:14px">
+      <canvas id="wave" width="1000" height="130"></canvas>
+      <div class="sliders" style="margin-top:8px">
+        <label>Bắt đầu: <b id="sLbl">0.0</b> s<input type="range" id="sCut" min="0" max="100" step="0.05"></label>
+        <label>Kết thúc: <b id="eLbl">0.0</b> s<input type="range" id="eCut" min="0" max="100" step="0.05"></label>
+      </div>
+      <div class="row" style="margin-top:6px"><button class="b" id="autoCut">✂ Tự cắt phần im lặng</button><button class="b" id="playCut">▶ Nghe đoạn đã chọn</button><span class="hint" id="cutInfo" style="margin:0"></span></div>
+    </div>
+    <h3>Cách đọc</h3>
+    <div class="sliders">
+      <label>Tốc độ: <b id="spdL">1.00</b>×<input type="range" id="spd" min="0.8" max="1.2" step="0.01" value="1"></label>
+      <label>Nghỉ giữa câu: <b id="pcL">0.45</b> s<input type="range" id="pc" min="0.2" max="1.2" step="0.05" value="0.45"></label>
+      <label>Nghỉ giữa đoạn: <b id="pdL">0.90</b> s<input type="range" id="pd" min="0.4" max="2.5" step="0.05" value="0.9"></label>
+      <label>Độ biến hoá giọng: <b id="tpL">0.80</b><input type="range" id="tp" min="0.5" max="1.0" step="0.05" value="0.8"></label>
+    </div>
+    <p class="hint">Tốc độ khác 1.00 được chỉnh sau khi đọc (kéo giãn âm thanh). Độ biến hoá thấp = đều và chắc hơn; cao = tự nhiên, nhiều cảm xúc hơn.</p>
+    <div class="row"><button class="b p big" id="vSave">Lưu cấu hình giọng</button><button class="b" id="vReset">Làm mới form</button></div>
+  </div>
+</section>
+
+<!-- ③ ĐỌC VĂN BẢN -->
+<section id="doc">
+  <div class="card">
+    <h2>Văn bản cần đọc</h2>
+    <p class="hint">Dán chữ, hoặc thả file <b>.txt .md .docx .srt</b>. Dòng trong <code>[ngoặc vuông]</code> và ghi chú <code>(Lưu ý …)</code> tự bỏ qua. Tiêu đề kiểu <code>Chương 1 – Tên</code> dùng để chia chương.</p>
+    <div class="drop" id="tDrop">Thả file văn bản vào đây hoặc <u>bấm để chọn file</u><input type="file" id="tFile" accept=".txt,.md,.docx,.srt,text/plain" hidden></div>
+    <label class="f">Nội dung</label>
+    <textarea id="text" placeholder="Dán kịch bản vào đây…"></textarea>
+    <div id="chapters" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h2>Chạy</h2>
+    <div class="row">
+      <div class="grow"><label class="f">Giọng đọc</label><select id="runVoice"></select></div>
+      <div class="grow"><label class="f">Chế độ</label><select id="runMode"><option value="">Theo cài đặt</option><option value="offline">Offline (trên máy)</option><option value="online">Online (GitHub)</option></select></div>
+      <div class="grow"><label class="f">Tên bản đọc</label><input type="text" id="runName" placeholder="VD: Que Hoi - Chuong 1"></div>
+    </div>
+    <details><summary>Từ điển phát âm (tuỳ chọn)</summary>
+      <p class="hint">Mỗi dòng <code>từ gốc = cách đọc</code>. Dùng khi máy đọc sai tên riêng/từ nước ngoài. Đã có sẵn nhiều tên (Herodotus, Ceylon, Tamiflu…).</p>
+      <textarea id="dict" style="min-height:110px" placeholder="Pernod = Pẹc nô"></textarea>
+      <div class="row" style="margin-top:6px"><button class="b" id="dictSave">Lưu từ điển</button></div>
+    </details>
+    <div class="row" style="margin-top:16px"><button class="b p big" id="runBtn">▶ Đọc và xuất MP3</button><span class="hint" id="runHint" style="margin:0"></span></div>
+    <div id="jobBox" style="display:none;margin-top:16px">
+      <div class="row"><b id="jobTitle">Đang đọc…</b><span class="pill" id="jobState"></span><span class="hint" id="jobTime" style="margin:0"></span><button class="b" id="jobCancel" style="margin-left:auto">Huỷ</button></div>
+      <div class="bar" style="margin-top:10px"><i id="jobBar"></i></div>
+      <pre class="log" id="jobLog"></pre>
+      <div class="files" id="jobFiles"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ④ KẾT QUẢ -->
+<section id="ket-qua">
+  <div class="card"><div class="row"><h2 style="margin:0">Các bản đã đọc</h2><button class="b" style="margin-left:auto" id="histOpen">Mở thư mục kết quả</button><button class="b" id="histReload">Làm mới</button></div>
+  <div id="hist" style="margin-top:10px"></div></div>
+</section>
+
+<section id="huong-dan"><div class="card doc" id="guide">Đang tải hướng dẫn…</div></section>
+<section id="gioi-thieu"><div class="card doc" id="about">Đang tải…</div></section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ST = null;
+
+function toast(msg, ms = 3200) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); }
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({loi: 'Máy chủ không trả lời — cửa sổ ứng dụng còn mở không?'}));
+  if (!r.ok || j.loi) throw new Error(j.loi || ('Lỗi ' + r.status));
+  return j;
+}
+const fileUrl = p => '/api/tep?p=' + encodeURIComponent(p);
+const base = p => p.split(/[\\/]/).pop();
+
+// ── tabs
+function show(t) { $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $$('main section').forEach(s => s.classList.toggle('on', s.id === t)); location.hash = t;
+  if (t === 'ket-qua') loadHist(); if (t === 'huong-dan') loadDoc('HUONG-DAN-SU-DUNG', '#guide'); if (t === 'gioi-thieu') loadDoc('GIAY-PHEP', '#about'); }
+$$('nav button').forEach(b => b.onclick = () => show(b.dataset.t));
+
+// ── trạng thái
+async function refresh() {
+  ST = await api('/api/trang-thai');
+  const c = ST.cai_dat, o = ST.offline;
+  $$('.mode').forEach(m => m.classList.toggle('on', m.dataset.m === c.che_do));
+  if (document.activeElement !== $('#offDir')) $('#offDir').value = o.thu_muc || c.thu_muc_offline || '';
+  $('#offChecks').innerHTML = [['co_ma_nguon', 'Mã nguồn VieNeu-TTS'], ['co_moi_truong', 'Môi trường Python đã cài (.venv)'], ['co_mo_hinh', 'Mô hình giọng nói đã tải (~1 GB)'], ['co_uv', 'Công cụ uv']]
+    .map(([k, t]) => `<li><span class="${o[k] ? 'y' : 'n'}">${o[k] ? '✓' : '✗'}</span> ${t}</li>`).join('');
+  $('#offHint').textContent = o.goi_y || '';
+  $('#offPill').textContent = o.san_sang ? 'sẵn sàng' : 'chưa sẵn sàng'; $('#offPill').className = 'pill ' + (o.san_sang ? 'ok' : 'bad');
+  if (document.activeElement !== $('#ghRepo')) $('#ghRepo').value = c.github_repo || '';
+  const onReady = !!(c.github_repo && c.co_token);
+  $('#onPill').textContent = onReady ? 'đã cấu hình' : 'chưa cấu hình'; $('#onPill').className = 'pill ' + (onReady ? 'ok' : 'bad');
+  $('#tokState').textContent = c.co_token ? 'đã lưu (mã hoá)' : 'chưa có'; $('#tokState').className = 'pill ' + (c.co_token ? 'ok' : 'bad');
+  if (document.activeElement !== $('#outDir')) $('#outDir').value = c.thu_muc_ket_qua || '';
+  $('#keepWav').checked = !!c.giu_wav; $('#int8').checked = !!c.int8;
+  if (document.activeElement !== $('#dict')) $('#dict').value = ST.tu_dien || '';
+  const mode = c.che_do === 'tu-dong' ? (o.san_sang ? 'Tự động → Offline' : onReady ? 'Tự động → Online' : 'Chưa sẵn sàng') : (c.che_do === 'offline' ? 'Offline' : 'Online');
+  $('#badge').textContent = 'Chế độ: ' + mode + ' · v' + ST.phien_ban;
+  renderVoices();
+}
+async function saveSettings(obj, msg = 'Đã lưu') { try { await api('/api/cai-dat', obj); toast(msg); await refresh(); } catch (e) { toast(e.message, 6000); } }
+$$('.mode').forEach(m => m.onclick = () => saveSettings({che_do: m.dataset.m}, 'Đã chọn chế độ'));
+$('#offSave').onclick = () => saveSettings({thu_muc_offline: $('#offDir').value});
+$('#int8').onchange = () => saveSettings({int8: $('#int8').checked});
+$('#outSave').onclick = () => saveSettings({thu_muc_ket_qua: $('#outDir').value});
+$('#keepWav').onchange = () => saveSettings({giu_wav: $('#keepWav').checked});
+$('#outOpen').onclick = $('#histOpen').onclick = () => api('/api/mo-thu-muc', {}).catch(e => toast(e.message));
+$('#ghSave').onclick = async () => { await saveSettings({github_repo: $('#ghRepo').value, github_token: $('#ghToken').value}); $('#ghToken').value = ''; };
+$('#ghDel').onclick = () => saveSettings({xoa_token: true}, 'Đã xoá token');
+$('#ghCheck').onclick = async () => {
+  $('#ghMsg').textContent = 'Đang kiểm tra…';
+  try { const r = await api('/api/online/kiem-tra', {});
+    $('#ghMsg').innerHTML = `Kết nối được <b>${esc(r.repo)}</b> · ${r.rieng_tu ? '<span class="y">riêng tư ✓</span>' : '<span class="n">CÔNG KHAI – nên đổi sang riêng tư!</span>'} · workflow: ${r.co_workflow ? '<span class="y">có ✓</span>' : '<span class="n">chưa có</span>'}`;
+    $('#ghWf').style.display = r.co_workflow ? 'none' : '';
+  } catch (e) { $('#ghMsg').innerHTML = '<span class="n">' + esc(e.message) + '</span>'; }
+};
+$('#ghWf').onclick = async () => { try { await api('/api/online/cai-workflow', {}); toast('Đã cài workflow'); $('#ghCheck').click(); } catch (e) { toast(e.message, 7000); } };
+
+// ── cài offline
+$('#offSetup').onclick = async () => {
+  try { await api('/api/cai-dat', {thu_muc_offline: $('#offDir').value});
+    const j = await api('/api/offline/cai-dat', {}); $('#setupBox').style.display = ''; follow(j.id, {bar: '#setupBar', log: '#setupLog', done: refresh});
+  } catch (e) { toast(e.message, 6000); }
+};
+
+// ── theo dõi việc
+function follow(id, ui) {
+  const tick = async () => {
+    let j; try { j = await api('/api/viec/' + id); } catch (e) { setTimeout(tick, 3000); return; }
+    $(ui.bar).style.width = Math.round(j.tien_do * 100) + '%';
+    const log = $(ui.log); const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
+    log.textContent = j.log.join('\n'); if (atEnd) log.scrollTop = log.scrollHeight;
+    if (ui.state) ui.state(j);
+    if (j.trang_thai === 'dang-chay') setTimeout(tick, 1500); else if (ui.done) ui.done(j);
+  };
+  tick();
+}
+
+// ── giọng mẫu: danh sách
+function renderVoices() {
+  const vs = ST.giong || [];
+  $('#voiceList').innerHTML = vs.length ? vs.map(v => `<div class="voice"><b>${esc(v.ten)}</b>
+    <div class="meta">${esc(v.mo_ta || '')}${v.mo_ta ? '<br>' : ''}${v.do_dai ? v.do_dai + ' s mẫu · ' : ''}tốc độ ${(+v.toc_do).toFixed(2)} · nghỉ ${v.nghi_cau}/${v.nghi_doan} s · biến hoá ${v.nhiet_do}</div>
+    <audio controls preload="none" src="/api/giong/${v.id}/mau.wav"></audio>
+    <div class="row" style="margin-top:6px"><button class="b" data-edit="${v.id}">Sửa</button><button class="b" data-use="${v.id}">Dùng để đọc</button><button class="b" data-del="${v.id}">Xoá</button></div></div>`).join('')
+    : '<p class="hint">Chưa có giọng nào. Thêm giọng mẫu ở form bên dưới.</p>';
+  const sel = $('#runVoice'), cur = sel.value;
+  sel.innerHTML = vs.length ? vs.map(v => `<option value="${v.id}">${esc(v.ten)}</option>`).join('') : '<option value="">— chưa có giọng —</option>';
+  if (vs.some(v => v.id === cur)) sel.value = cur;
+  $$('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Xoá cấu hình giọng này?')) return; await api('/api/giong/xoa', {id: b.dataset.del}); toast('Đã xoá'); refresh(); });
+  $$('[data-use]').forEach(b => b.onclick = () => { $('#runVoice').value = b.dataset.use; show('doc'); });
+  $$('[data-edit]').forEach(b => b.onclick = () => editVoice(vs.find(v => v.id === b.dataset.edit)));
+}
+let EDIT_ID = null;
+function setSlider(id, v) { $('#' + id).value = v; $('#' + id).oninput(); }
+function editVoice(v) {
+  EDIT_ID = v.id; $('#vfTitle').textContent = 'Sửa giọng: ' + v.ten; $('#vName').value = v.ten; $('#vDesc').value = v.mo_ta || '';
+  setSlider('spd', v.toc_do); setSlider('pc', v.nghi_cau); setSlider('pd', v.nghi_doan); setSlider('tp', v.nhiet_do);
+  AUD = null; $('#editor').style.display = 'none'; $('#vName').scrollIntoView({behavior: 'smooth', block: 'center'});
+  toast('Đổi thông số rồi bấm Lưu. Muốn thay đoạn mẫu thì thả file mới.');
+}
+$('#vReset').onclick = () => { EDIT_ID = null; AUD = null; $('#vfTitle').textContent = 'Thêm giọng mới'; $('#vName').value = $('#vDesc').value = ''; $('#editor').style.display = 'none';
+  setSlider('spd', 1); setSlider('pc', 0.45); setSlider('pd', 0.9); setSlider('tp', 0.8); };
+[['spd', 'spdL', 2], ['pc', 'pcL', 2], ['pd', 'pdL', 2], ['tp', 'tpL', 2]].forEach(([i, l, d]) => { $('#' + i).oninput = () => $('#' + l).textContent = (+$('#' + i).value).toFixed(d); });
+
+// ── giọng mẫu: xử lý âm thanh trong trình duyệt
+let AUD = null;   // {data: Float32Array mono, sr}
+const SR_OUT = 48000;
+function bindDrop(zone, input, onFile) {
+  zone.onclick = () => input.click();
+  input.onchange = () => input.files[0] && onFile(input.files[0]);
+  zone.ondragover = e => { e.preventDefault(); zone.classList.add('over'); };
+  zone.ondragleave = () => zone.classList.remove('over');
+  zone.ondrop = e => { e.preventDefault(); zone.classList.remove('over'); e.dataTransfer.files[0] && onFile(e.dataTransfer.files[0]); };
+}
+async function loadAudio(blob) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = await ctx.decodeAudioData(await blob.arrayBuffer()); ctx.close();
+    const mono = new Float32Array(buf.length);
+    for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) mono[i] += d[i] / buf.numberOfChannels; }
+    AUD = {data: mono, sr: buf.sampleRate};
+    const dur = mono.length / AUD.sr;
+    for (const id of ['sCut', 'eCut']) { $('#' + id).max = dur.toFixed(2); }
+    $('#editor').style.display = ''; autoCut();
+    if (!$('#vName').value && blob.name) $('#vName').value = blob.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+  } catch (e) { toast('Không đọc được file âm thanh này. Thử đổi sang .mp3 hoặc .wav.', 6000); }
+}
+bindDrop($('#vDrop'), $('#vFile'), loadAudio);
+function rmsDb(a, sr, win = 0.02) {
+  const n = Math.max(1, Math.floor(sr * win)), out = [];
+  for (let i = 0; i + n <= a.length; i += n) { let s = 0; for (let j = i; j < i + n; j++) s += a[j] * a[j]; out.push(10 * Math.log10(s / n + 1e-12)); }
+  return {db: out, win};
+}
+function autoCut() {
+  const {db, win} = rmsDb(AUD.data, AUD.sr), sorted = [...db].sort((a, b) => a - b);
+  const floor = sorted[Math.floor(sorted.length * 0.1)] || -80, thr = Math.max(floor + 15, -55);
+  let a = db.findIndex(d => d > thr), b = db.length - 1 - [...db].reverse().findIndex(d => d > thr);
+  if (a < 0) { a = 0; b = db.length - 1; }
+  let s = Math.max(0, a * win - 0.15), e = Math.min(AUD.data.length / AUD.sr, (b + 1) * win + 0.2);
+  if (e - s > 14) e = s + 14;
+  $('#sCut').value = s.toFixed(2); $('#eCut').value = e.toFixed(2); drawWave();
+}
+$('#autoCut').onclick = () => AUD && autoCut();
+['sCut', 'eCut'].forEach(id => $('#' + id).oninput = () => { if (+$('#sCut').value > +$('#eCut').value - 0.5) { if (id === 'sCut') $('#sCut').value = +$('#eCut').value - 0.5; else $('#eCut').value = +$('#sCut').value + 0.5; } drawWave(); });
+function drawWave() {
+  const cv = $('#wave'), g = cv.getContext('2d'), W = cv.width, H = cv.height, d = AUD.data, dur = d.length / AUD.sr;
+  const s = +$('#sCut').value, e = +$('#eCut').value;
+  g.fillStyle = '#2A1A12'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(227,162,47,.16)'; g.fillRect(s / dur * W, 0, (e - s) / dur * W, H);
+  const step = Math.ceil(d.length / W);
+  for (let x = 0; x < W; x++) { let mn = 1, mx = -1; for (let i = x * step; i < Math.min(d.length, (x + 1) * step); i++) { if (d[i] < mn) mn = d[i]; if (d[i] > mx) mx = d[i]; }
+    const t = x / W * dur; g.fillStyle = t >= s && t <= e ? '#E3A22F' : '#6E5A4C'; g.fillRect(x, H / 2 - mx * H * 0.45, 1, Math.max(1, (mx - mn) * H * 0.45)); }
+  g.fillStyle = '#F1E4CC'; g.fillRect(s / dur * W - 1, 0, 2, H); g.fillRect(e / dur * W - 1, 0, 2, H);
+  $('#sLbl').textContent = s.toFixed(2); $('#eLbl').textContent = e.toFixed(2);
+  const len = e - s; $('#cutInfo').innerHTML = `Đoạn chọn dài <b>${len.toFixed(1)} s</b> ` + (len < 4 ? '<span class="n">— hơi ngắn, nên ≥ 6 s</span>' : len > 13 ? '<span class="n">— dài, máy chỉ dùng ~8–12 s đầu</span>' : '<span class="y">— tốt</span>');
+}
+async function cutWav() {
+  const s = Math.floor(+$('#sCut').value * AUD.sr), e = Math.floor(+$('#eCut').value * AUD.sr);
+  const seg = AUD.data.slice(s, e), off = new OfflineAudioContext(1, Math.ceil(seg.length * SR_OUT / AUD.sr), SR_OUT);
+  const b = off.createBuffer(1, seg.length, AUD.sr); b.copyToChannel(seg, 0);
+  const src = off.createBufferSource(); src.buffer = b; src.connect(off.destination); src.start();
+  const out = (await off.startRendering()).getChannelData(0);
+  let peak = 0; for (const v of out) peak = Math.max(peak, Math.abs(v));
+  const gain = peak > 0 ? 0.79 / peak : 1, fade = Math.floor(SR_OUT * 0.03);
+  const pcm = new Int16Array(out.length);
+  for (let i = 0; i < out.length; i++) { let f = 1; if (i < fade) f = i / fade; else if (i > out.length - fade) f = (out.length - i) / fade;
+    pcm[i] = Math.max(-1, Math.min(1, out[i] * gain * f)) * 32767; }
+  const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, SR_OUT, true); v.setUint32(28, SR_OUT * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, pcm.length * 2, true);
+  new Int16Array(buf, 44).set(pcm);
+  return {blob: new Blob([buf], {type: 'audio/wav'}), dur: out.length / SR_OUT};
+}
+let PLAYER = null;
+$('#playCut').onclick = async () => { if (!AUD) return; if (PLAYER) { PLAYER.pause(); PLAYER = null; return; } const {blob} = await cutWav(); PLAYER = new Audio(URL.createObjectURL(blob)); PLAYER.onended = () => PLAYER = null; PLAYER.play(); };
+// thu micro
+let REC = null;
+$('#recBtn').onclick = async () => {
+  if (REC) { REC.stop(); return; }
+  try { const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: true}});
+    const chunks = []; REC = new MediaRecorder(stream); REC.ondataavailable = e => chunks.push(e.data);
+    REC.onstop = async () => { stream.getTracks().forEach(t => t.stop()); clearInterval(REC._t); REC = null; $('#recBtn').textContent = '● Thu trực tiếp bằng micro'; $('#recState').textContent = '';
+      await loadAudio(new Blob(chunks, {type: chunks[0]?.type || 'audio/webm'})); };
+    REC.start(); const t0 = Date.now(); $('#recBtn').textContent = '■ Dừng thu';
+    REC._t = setInterval(() => $('#recState').textContent = 'Đang thu… ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s (nên 8–12 s)', 300);
+  } catch (e) { toast('Không mở được micro: ' + e.message, 6000); }
+};
+$('#vSave').onclick = async () => {
+  const body = {id: EDIT_ID, ten: $('#vName').value, mo_ta: $('#vDesc').value, toc_do: $('#spd').value, nghi_cau: $('#pc').value, nghi_doan: $('#pd').value, nhiet_do: $('#tp').value};
+  try {
+    if (AUD) { const {blob, dur} = await cutWav(); body.do_dai = dur;
+      body.wav_base64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(blob); }); }
+    else if (!EDIT_ID) throw new Error('Chưa có đoạn giọng mẫu — thả file hoặc thu bằng micro.');
+    const v = await api('/api/giong', body); toast('Đã lưu giọng “' + v.ten + '”'); $('#vReset').click(); await refresh(); $('#runVoice').value = v.id;
+  } catch (e) { toast(e.message, 6000); }
+};
+
+// ── văn bản
+async function loadTextFile(f) {
+  try { const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(f); });
+    const j = await api('/api/doc-file', {ten: f.name, base64: b64}); $('#text').value = j.noi_dung;
+    if (!$('#runName').value) $('#runName').value = f.name.replace(/\.[^.]+$/, ''); analyze();
+  } catch (e) { toast(e.message, 6000); }
+}
+bindDrop($('#tDrop'), $('#tFile'), loadTextFile);
+let AN_T = null; $('#text').oninput = () => { clearTimeout(AN_T); AN_T = setTimeout(analyze, 600); };
+const fmt = s => s >= 60 ? Math.floor(s / 60) + ' phút ' + Math.round(s % 60) + ' s' : Math.round(s) + ' s';
+async function analyze() {
+  const text = $('#text').value; if (!text.trim()) { $('#chapters').innerHTML = ''; return; }
+  const v = (ST.giong || []).find(x => x.id === $('#runVoice').value);
+  const ch = await api('/api/phan-tich', {noi_dung: text, toc_do: v ? v.toc_do : 1});
+  const total = ch.reduce((a, c) => a + c.uoc_giay, 0);
+  const many = ch.length > 1 || ch[0]?.so != null;
+  $('#chapters').innerHTML = `<p class="hint" style="margin:0 0 6px"><b>${ch.length}</b> phần · ${ch.reduce((a, c) => a + c.so_cau, 0)} câu · ước khoảng <b>${fmt(total)}</b>${many ? ' · bỏ chọn phần không cần đọc' : ''}</p>` +
+    ch.map(c => `<label class="chap">${c.so != null ? `<input type="checkbox" class="chk" value="${c.so}" checked>` : ''}<div><b>${c.so != null ? 'Chương ' + c.so + ' – ' + esc(c.ten) : 'Toàn bộ văn bản'}</b><br><small>${c.so_doan} đoạn · ${c.so_cau} câu · ~${fmt(c.uoc_giay)} · “${esc(c.mo_dau)}”</small></div></label>`).join('');
+}
+$('#runVoice').onchange = analyze;
+$('#dictSave').onclick = () => api('/api/tu-dien', {noi_dung: $('#dict').value}).then(() => toast('Đã lưu từ điển')).catch(e => toast(e.message));
+
+// ── chạy
+let JOB = null;
+$('#runBtn').onclick = async () => {
+  const chk = $$('.chk'), chuong = chk.filter(c => c.checked).map(c => +c.value);
+  if (chk.length && !chuong.length) return toast('Chọn ít nhất một chương.');
+  try {
+    await api('/api/tu-dien', {noi_dung: $('#dict').value});
+    const j = await api('/api/chay', {noi_dung: $('#text').value, chuong, giong: $('#runVoice').value, che_do: $('#runMode').value, ten: $('#runName').value});
+    JOB = j.id; $('#jobBox').style.display = ''; $('#jobFiles').innerHTML = ''; $('#runBtn').disabled = true; $('#jobCancel').style.display = '';
+    $('#jobTitle').textContent = j.ten;
+    follow(j.id, {bar: '#jobBar', log: '#jobLog', state: renderJobState, done: jobDone});
+  } catch (e) { toast(e.message, 7000); }
+};
+function renderJobState(j) {
+  const m = {'dang-chay': ['đang chạy', ''], xong: ['xong', 'ok'], loi: ['lỗi', 'bad'], huy: ['đã huỷ', 'bad']}[j.trang_thai];
+  $('#jobState').textContent = m[0]; $('#jobState').className = 'pill ' + m[1]; $('#jobTime').textContent = fmt(j.giay);
+}
+function filesHtml(files, folder) {
+  const mp3 = files.filter(f => /\.mp3$/i.test(f)), other = files.filter(f => !/\.(mp3|wav)$/i.test(f));
+  return mp3.map(f => `<div class="file"><span>🎧 ${esc(base(f))}</span><audio controls preload="none" src="${fileUrl(f)}"></audio></div>`).join('') +
+    (other.length ? `<div class="file"><span class="hint" style="margin:0">Kèm theo: ${other.map(f => `<a href="${fileUrl(f)}" target="_blank">${esc(base(f))}</a>`).join(' · ')}</span></div>` : '') +
+    (folder ? `<div class="row" style="margin-top:10px"><button class="b p" data-open="${esc(folder)}">📂 Mở thư mục kết quả</button></div>` : '');
+}
+function jobDone(j) {
+  $('#runBtn').disabled = false; $('#jobCancel').style.display = 'none'; renderJobState(j);
+  if (j.trang_thai === 'xong') { $('#jobFiles').innerHTML = filesHtml(j.tep, j.thu_muc); bindOpen(); toast('Xong! Đã lưu MP3 vào máy.'); }
+  else if (j.link) $('#jobFiles').innerHTML = `<p class="hint">Xem chi tiết lỗi trên GitHub: <a href="${esc(j.link)}" target="_blank">${esc(j.link)}</a></p>`;
+}
+function bindOpen() { $$('[data-open]').forEach(b => b.onclick = () => api('/api/mo-thu-muc', {duong_dan: b.dataset.open}).catch(e => toast(e.message))); }
+$('#jobCancel').onclick = () => JOB && api('/api/viec/' + JOB + '/huy', {}).then(() => toast('Đang huỷ…'));
+
+// ── lịch sử
+async function loadHist() {
+  const h = await api('/api/lich-su');
+  $('#hist').innerHTML = h.length ? h.map(x => `<div class="card" style="margin:10px 0;background:#fff"><div class="row"><b>${esc(x.ten)}</b><span class="pill ${x.trang_thai === 'xong' ? 'ok' : 'bad'}">${x.trang_thai === 'xong' ? 'xong' : x.trang_thai}</span><span class="hint" style="margin:0">${esc(x.luc)} · ${fmt(x.giay)}</span></div>${x.trang_thai === 'xong' ? filesHtml(x.tep || [], x.thu_muc) : ''}</div>`).join('')
+    : '<p class="hint">Chưa có bản đọc nào.</p>';
+  bindOpen();
+}
+$('#histReload').onclick = loadHist;
+
+// ── tài liệu (markdown đơn giản)
+function md(src) {
+  const lines = src.replace(/\r/g, '').split('\n'); let html = '', list = null, inPre = false, table = null;
+  const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+  const close = () => { if (list) { html += `</${list}>`; list = null; } if (table) { html += '</table>'; table = null; } };
+  for (const l of lines) {
+    if (l.startsWith('```')) { close(); html += inPre ? '</pre>' : '<pre>'; inPre = !inPre; continue; }
+    if (inPre) { html += esc(l) + '\n'; continue; }
+    let m;
+    if ((m = l.match(/^(#{1,3}) (.*)/))) { close(); html += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; }
+    else if (/^\|/.test(l)) { if (/^\|[\s:|-]+\|$/.test(l)) continue; if (list) { html += `</${list}>`; list = null; } if (!table) { html += '<table>'; table = 1; } html += '<tr>' + l.slice(1, -1).split('|').map(c => `<td>${inline(c.trim())}</td>`).join('') + '</tr>'; }
+    else if ((m = l.match(/^\s*[-*] (.*)/))) { if (table) { html += '</table>'; table = null; } if (list !== 'ul') { close(); html += '<ul>'; list = 'ul'; } html += `<li>${inline(m[1])}</li>`; }
+    else if ((m = l.match(/^\s*\d+\. (.*)/))) { if (table) { html += '</table>'; table = null; } if (list !== 'ol') { close(); html += '<ol>'; list = 'ol'; } html += `<li>${inline(m[1])}</li>`; }
+    else if ((m = l.match(/^> (.*)/))) { close(); html += `<blockquote>${inline(m[1])}</blockquote>`; }
+    else if (!l.trim()) close();
+    else { close(); html += `<p>${inline(l)}</p>`; }
+  }
+  close(); return html;
+}
+const DOCS = {};
+async function loadDoc(name, sel) { if (DOCS[name]) return; const r = await fetch('/tai-lieu/' + name + '.md'); DOCS[name] = await r.text();
+  $(sel).innerHTML = md(DOCS[name]) + (name === 'GIAY-PHEP' && ST ? `<p class="hint">Phiên bản ứng dụng: ${esc(ST.phien_ban)}</p>` : ''); }
+
+// ── khởi động
+refresh().then(() => show((location.hash || '#' + ((ST.giong || []).length ? 'doc' : 'che-do')).slice(1))).catch(e => { $('#badge').textContent = 'Mất kết nối'; toast(e.message, 8000); });
+setInterval(() => { if (document.hidden || !$('#che-do').classList.contains('on')) return; refresh().catch(() => {}); }, 15000);
+</script>
+</body>
+</html>

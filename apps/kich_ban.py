@@ -391,6 +391,9 @@ class Narrator:
         emb = np.asarray(v.get("speaker_emb"), dtype=np.float32).tobytes()
         return f"voice:{self.voice}:{hashlib.sha1(emb).hexdigest()[:12]}"
 
+    def cache_id(self) -> str:
+        return f"{self.voice_id}|t{self.temperature:.2f}"
+
     def speak(self, text: str) -> np.ndarray:
         return self.tts.infer(text, voice=self.voice, ref_audio=self.ref_audio,
                               denoise=self.denoise, temperature=self.temperature)
@@ -399,6 +402,7 @@ class Narrator:
 def render_chapter(chapter: Chapter, out_dir: Path, speak: Callable[[str], np.ndarray], voice_id: str,
                    sr: int = SAMPLE_RATE, pause_sentence: float = 0.45, pause_paragraph: float = 0.9,
                    speed: float = 1.0, force: bool = False, mp3: bool = True,
+                   mp3_all: bool = False, keep_wav: bool = True,
                    log: Callable[[str], None] = print) -> dict:
     """Đọc một chương (đã qua ``prepare``) và ghi mọi file kết quả."""
     import soundfile as sf
@@ -431,10 +435,14 @@ def render_chapter(chapter: Chapter, out_dir: Path, speak: Callable[[str], np.nd
     audio, paras, marks = assemble(clips, texts, sr, pause_sentence, pause_paragraph)
     files = write_audio(out_dir / f"{slug}.wav", audio, sr, mp3=mp3)
     for i, pa in enumerate(paras, 1):
-        files += write_audio(out_dir / f"{slug}-doan-{i:02d}.wav", pa, sr)
+        files += write_audio(out_dir / f"{slug}-doan-{i:02d}.wav", pa, sr, mp3=mp3_all)
     (out_dir / f"{slug}.srt").write_text(to_srt(marks), encoding="utf-8")
     write_marks_csv(out_dir / f"{slug}-moc.csv", marks)
     files += [out_dir / f"{slug}.srt", out_dir / f"{slug}-moc.csv"]
+    if not keep_wav:
+        for f in [f for f in files if f.suffix == ".wav" and f.with_suffix(".mp3").is_file()]:
+            f.unlink()
+            files.remove(f)
     return {"seconds": len(audio) / sr, "marks": marks, "files": files}
 
 
@@ -476,6 +484,10 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--nghi-cau", type=float, default=0.45, help="giây nghỉ giữa hai câu (0.45)")
     ap.add_argument("--nghi-doan", type=float, default=0.9, help="giây nghỉ giữa hai đoạn (0.9)")
     ap.add_argument("--toc-do", type=float, default=1.0, help="tốc độ đọc, vd 0.95 chậm hơn, 1.1 nhanh hơn")
+    ap.add_argument("--nhiet-do", type=float, default=0.8,
+                    help="độ biến hoá giọng 0.5–1.0 (0.8); thấp = đều, ổn định hơn")
+    ap.add_argument("--mp3-tat-ca", action="store_true", help="xuất mp3 cho cả từng đoạn")
+    ap.add_argument("--xoa-wav", action="store_true", help="có mp3 rồi thì xoá file wav")
     ap.add_argument("--int8", action="store_true", help="mô hình int8: nhanh hơn ~3 lần (cần CPU hỗ trợ VNNI)")
     ap.add_argument("--khong-loc-on", action="store_true", help="không lọc ồn file giọng mẫu")
     ap.add_argument("--lam-lai", action="store_true", help="đọc lại mọi câu, bỏ qua bản nháp")
@@ -529,12 +541,14 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 0
 
     narrator = Narrator(voice=args.giong, ref_audio=args.giong_mau, save_as=args.ten_giong,
-                        precision="int8" if args.int8 else "fp32", denoise=not args.khong_loc_on)
+                        precision="int8" if args.int8 else "fp32", denoise=not args.khong_loc_on,
+                        temperature=args.nhiet_do)
     for c in chapters:
         print(f"\n🎙  {c.slug} – {c.title}")
-        res = render_chapter(c, out_dir, narrator.speak, narrator.voice_id, sr=narrator.sample_rate,
+        res = render_chapter(c, out_dir, narrator.speak, narrator.cache_id(), sr=narrator.sample_rate,
                              pause_sentence=args.nghi_cau, pause_paragraph=args.nghi_doan,
-                             speed=args.toc_do, force=args.lam_lai)
+                             speed=args.toc_do, force=args.lam_lai,
+                             mp3_all=args.mp3_tat_ca, keep_wav=not args.xoa_wav)
         print(f"✅ {c.slug}: {res['seconds']:.1f} giây → {out_dir / (c.slug + '.wav')}")
     return 0
 
