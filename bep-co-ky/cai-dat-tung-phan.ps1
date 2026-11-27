@@ -16,6 +16,7 @@ $Base = 'https://raw.githubusercontent.com/nguyenducdungvn/VieNeu-TTS/goi-cai-da
 $Dl = Join-Path $Here 'tai-ve'
 $Whl = Join-Path $Here 'wheels'
 $Py = Join-Path $Root '.venv\Scripts\python.exe'
+$PackVer = 'v2'   # doi khi goi thu vien tren nhanh goi-cai-dat thay doi
 New-Item -ItemType Directory -Force -Path $Dl, $Whl | Out-Null
 $env:PATH = "$env:USERPROFILE\.local\bin;$env:PATH"
 $env:UV_HTTP_TIMEOUT = '300'
@@ -55,7 +56,8 @@ function Get-Part($url, $file, [long]$size, $sha) {
 try {
   # ---------------- Buoc 1: goi thu vien ----------------
   $marker = Join-Path $Whl 'yeu-cau-toi-thieu.txt'
-  if (Test-Path $marker) {
+  $okFile = Join-Path $Whl "goi-$PackVer.ok"
+  if (Test-Path $okFile) {
     Say '== Buoc 1/3: goi thu vien da co san, bo qua =='
   } else {
     Say '== Buoc 1/3: tai goi thu vien Python, tung phan 4 MB =='
@@ -76,8 +78,10 @@ try {
     $out.Close()
     $want = ((Get-Content (Join-Path $Dl 'tong.txt')) -split ' ')[2].Trim()
     if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne $want) { throw 'Goi ghep lai bi sai ma - chay lai file cai dat.' }
+    if (Test-Path $Whl) { Get-ChildItem $Whl -File | Remove-Item -Force }
     Expand-Archive -Force -Path $zip -DestinationPath $Whl
     Remove-Item $zip -Force
+    Set-Content -Path $okFile -Value $PackVer
     Say 'Buoc 1 xong: da co du goi thu vien.'
   }
 
@@ -103,7 +107,7 @@ try {
     if (-not (Test-Path $Py)) { throw 'Khong tao duoc moi truong Python 3.12.' }
   }
   & uv pip install --python $Py --no-index --find-links $Whl -r $marker
-  if ($LASTEXITCODE -ne 0) { throw 'Cai thu vien loi.' }
+  if ($LASTEXITCODE -ne 0) { Remove-Item $okFile -Force -ErrorAction SilentlyContinue; throw 'Cai thu vien loi.' }
   Say 'Buoc 2 xong.'
 
   # ---------------- Buoc 3: mo hinh ----------------
