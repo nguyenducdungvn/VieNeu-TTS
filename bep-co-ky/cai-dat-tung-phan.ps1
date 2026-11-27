@@ -12,11 +12,12 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $Here = $PSScriptRoot
 $Root = Split-Path -Parent $Here
-$Base = 'https://raw.githubusercontent.com/nguyenducdungvn/VieNeu-TTS/goi-cai-dat/phan'
+$BaseRoot = 'https://raw.githubusercontent.com/nguyenducdungvn/VieNeu-TTS/goi-cai-dat/phan'
 $Dl = Join-Path $Here 'tai-ve'
 $Whl = Join-Path $Here 'wheels'
 $Py = Join-Path $Root '.venv\Scripts\python.exe'
 $PackVer = 'v2'   # doi khi goi thu vien tren nhanh goi-cai-dat thay doi
+$Base = "$BaseRoot/$PackVer"   # moi phien ban goi mot thu muc rieng (tranh CDN tra ban cu)
 New-Item -ItemType Directory -Force -Path $Dl, $Whl | Out-Null
 $env:PATH = "$env:USERPROFILE\.local\bin;$env:PATH"
 $env:UV_HTTP_TIMEOUT = '300'
