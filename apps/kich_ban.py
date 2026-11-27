@@ -349,7 +349,10 @@ def write_audio(path: Path, audio: np.ndarray, sr: int, mp3: bool = False) -> li
         try:
             if "MP3" in sf.available_formats():
                 p = path.with_suffix(".mp3")
-                sf.write(str(p), audio, sr, format="MP3")
+                try:   # chất lượng cao nhất (VBR ~ 190–250 kb/s)
+                    sf.write(str(p), audio, sr, format="MP3", compression_level=0.0)
+                except TypeError:
+                    sf.write(str(p), audio, sr, format="MP3")
                 written.append(p)
         except Exception:
             pass
