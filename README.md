@@ -9,5 +9,5 @@ tải tiếp khi đứt mạng, kiểm tra SHA-256 rồi ghép lại.
 
 Các gói bên trong là bản gốc, không sửa đổi, tải từ PyPI (mỗi gói giữ giấy phép riêng của nó, phần lớn MIT / BSD / Apache-2.0):
 sea-g2p 0.9.1, onnxruntime 1.24.3, numpy 2.2.6, soundfile 0.13.1, soxr 1.0.0, kaldi-native-fbank 1.22.3, tokenizers 0.22.2,
-huggingface-hub 0.36.0, hf-xet 1.2.0 và các gói phụ thuộc (requests, urllib3, certifi, idna, charset-normalizer, tqdm, filelock,
+huggingface-hub 0.36.0, hf-xet 1.2.0 và các gói phụ thuộc (colorama, requests, urllib3, certifi, idna, charset-normalizer, tqdm, filelock,
 fsspec, packaging, pyyaml, typing-extensions, protobuf, flatbuffers, sympy, mpmath, cffi, pycparser).
