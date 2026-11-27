@@ -87,6 +87,7 @@ button.sm{padding:5px 10px;font-size:13.5px;border-radius:8px}
   <button data-t="giong">② Giọng mẫu</button>
   <button data-t="doc">③ Đọc văn bản</button>
   <button data-t="ket-qua">④ Kết quả</button>
+  <button data-t="ghep">⑤ Ghép video</button>
   <button data-t="huong-dan">Hướng dẫn</button>
   <button data-t="gioi-thieu">Giới thiệu</button>
 </nav>
@@ -218,6 +219,50 @@ button.sm{padding:5px 10px;font-size:13.5px;border-radius:8px}
   <div id="hist" style="margin-top:10px"></div></div>
 </section>
 
+<!-- ⑤ GHÉP VIDEO -->
+<section id="ghep">
+  <div class="card">
+    <h2>Ghép video hoàn chỉnh <span class="pill" id="ffPill">…</span></h2>
+    <p class="hint">Ghép <b>hình</b> (file MP4 xuất từ trang phim) + <b>giọng đọc</b> (MP3 ở tab ④) + <b>phụ đề</b> (SRT đi kèm bản đọc) thành một video để đăng YouTube. Giọng bắt đầu ở giây 0 như lúc dựng phim.</p>
+    <div id="ffNeed" style="display:none" class="hint">Lần đầu cần cài công cụ <b>ffmpeg</b> (~39 MB, tải từng phần nhỏ 4 MB, đứt mạng tự tải tiếp). <button class="b sm p" id="ffInstall">Cài ffmpeg</button></div>
+    <div id="ffBox" style="display:none"><div class="bar" style="margin-top:8px"><i id="ffBar"></i></div><pre class="log" id="ffLog"></pre></div>
+    <label class="f">1. Video (MP4 xuất từ phim)</label>
+    <div class="row"><input type="text" id="gVideo" class="grow" placeholder="D:\...\Que Hoi - Chuong 1.mp4"><button class="b" data-pick="video">Chọn…</button></div>
+    <div class="row" style="margin-top:4px"><select id="gVideoList" class="grow"><option value="">— hoặc chọn video mới nhất trong Downloads / thư mục kết quả —</option></select></div>
+    <p class="hint" id="gVideoInfo" style="margin:4px 0 0"></p>
+    <label class="f">2. Giọng đọc (MP3)</label>
+    <div class="row"><input type="text" id="gVoice" class="grow" placeholder="…\chuong-01.mp3"><button class="b" data-pick="giong">Chọn…</button></div>
+    <div class="row" style="margin-top:4px"><select id="gVoiceList" class="grow"><option value="">— hoặc chọn từ các bản đã đọc —</option></select></div>
+    <p class="hint" id="gVoiceInfo" style="margin:4px 0 0"></p>
+    <label class="f">3. Phụ đề (SRT) — tự điền khi chọn giọng</label>
+    <div class="row"><input type="text" id="gSrt" class="grow" placeholder="…\chuong-01.srt"><button class="b" data-pick="srt">Chọn…</button></div>
+    <div class="row" style="margin-top:12px">
+      <div class="grow"><label class="f">Phụ đề</label><select id="gSubs">
+        <option value="kem">Kèm theo – người xem bật/tắt được (nhanh, giữ nguyên chất lượng hình)</option>
+        <option value="in">In thẳng lên hình – luôn hiện (nén lại video, mất vài phút)</option>
+        <option value="khong">Không gắn vào video (vẫn lưu file .srt bên cạnh)</option></select></div>
+      <div class="grow"><label class="f">Nhạc có sẵn trong video</label><select id="gMusic">
+        <option value="-14">Giữ, nhỏ hơn giọng (−14 dB)</option><option value="-8">Giữ, vừa (−8 dB)</option>
+        <option value="tat">Tắt – chỉ có giọng (dùng khi giọng là bản -co-nhac)</option><option value="giu">Giữ nguyên</option></select></div>
+      <div><label class="f">Giọng bắt đầu ở giây</label><input type="number" id="gStart" value="0" step="0.1" min="0" style="width:110px"></div>
+    </div>
+    <label class="f">Lưu vào (để trống = cạnh file video, tên "… - hoan chinh.mp4")</label>
+    <input type="text" id="gOut" placeholder="(cạnh file video)">
+    <p class="hint" id="gWarn" style="margin-top:10px"></p>
+    <div class="row" style="margin-top:12px"><button class="b p big" id="gRun">🎬 Ghép video</button></div>
+    <div id="gBox" style="display:none;margin-top:16px">
+      <div class="row"><b id="gTitle">Đang ghép…</b><span class="pill" id="gState"></span></div>
+      <div class="bar" style="margin-top:10px"><i id="gBar"></i></div>
+      <pre class="log" id="gLog"></pre>
+      <div class="files" id="gFiles"></div>
+    </div>
+  </div>
+  <div class="card"><h2>Mẹo đăng YouTube</h2><ul class="hint">
+    <li>Phụ đề kiểu <b>Kèm theo</b> không hiện trên YouTube – hãy tải file <b>.srt</b> (lưu cạnh video) lên mục <i>Phụ đề</i> của YouTube Studio: người xem bật/tắt được, Google còn đọc được chữ để gợi ý video.</li>
+    <li>Muốn phụ đề luôn hiện (Shorts, Facebook, Zalo) thì chọn <b>In thẳng lên hình</b>.</li>
+    <li>Nếu ứng dụng báo "video dài hơn giọng nhiều" → có thể đang dùng bản xuất cũ của phim. Mở trang phim, bấm mũi tên tải xuống (Export) để xuất lại.</li></ul></div>
+</section>
+
 <section id="huong-dan"><div class="card doc" id="guide">Đang tải hướng dẫn…</div></section>
 <section id="gioi-thieu"><div class="card doc" id="about">Đang tải…</div></section>
 </main>
@@ -241,7 +286,7 @@ const base = p => p.split(/[\\/]/).pop();
 
 // ── tabs
 function show(t) { $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $$('main section').forEach(s => s.classList.toggle('on', s.id === t)); location.hash = t;
-  if (t === 'ket-qua') loadHist(); if (t === 'huong-dan') loadDoc('HUONG-DAN-SU-DUNG', '#guide'); if (t === 'gioi-thieu') loadDoc('GIAY-PHEP', '#about'); }
+  if (t === 'ket-qua') loadHist(); if (t === 'ghep') ghepLoad(); if (t === 'huong-dan') loadDoc('HUONG-DAN-SU-DUNG', '#guide'); if (t === 'gioi-thieu') loadDoc('GIAY-PHEP', '#about'); }
 $$('nav button').forEach(b => b.onclick = () => show(b.dataset.t));
 
 // ── trạng thái
@@ -598,6 +643,53 @@ function md(src) {
   }
   closeTable(); closeList(); return html;
 }
+
+// ── ghép video
+let GI = {};
+async function ghepLoad() {
+  let g; try { g = await api('/api/ghep/goi-y'); } catch (e) { return toast(e.message, 6000); }
+  $('#ffPill').textContent = g.ffmpeg ? 'ffmpeg sẵn sàng' : 'chưa có ffmpeg'; $('#ffPill').className = 'pill ' + (g.ffmpeg ? 'ok' : 'bad');
+  $('#ffNeed').style.display = g.ffmpeg ? 'none' : '';
+  $('#gVideoList').innerHTML = '<option value="">— hoặc chọn video mới nhất trong Downloads / thư mục kết quả —</option>' + g.video.map(v => `<option value="${esc(v.duong_dan)}">${esc(v.ten)} · ${esc(v.luc)}</option>`).join('');
+  $('#gVoiceList').innerHTML = '<option value="">— hoặc chọn từ các bản đã đọc —</option>' + g.giong.map(v => `<option value="${esc(v.duong_dan)}" data-srt="${esc(v.srt)}">${esc(v.ten)}</option>`).join('');
+}
+async function ghepInfo(kind) {
+  const el = kind === 'video' ? '#gVideo' : '#gVoice', out = kind === 'video' ? '#gVideoInfo' : '#gVoiceInfo';
+  const p = $(el).value.trim(); if (!p) { $(out).textContent = ''; GI[kind] = null; return ghepWarn(); }
+  try { const r = await api('/api/ghep/thong-tin', {duong_dan: p}); GI[kind] = r;
+    $(out).textContent = r.giay ? `${r.giay.toFixed(1)} giây` + (r.rong ? ` · ${r.rong}×${r.cao}` : '') + (kind === 'video' ? (r.co_tieng ? ' · có nhạc' : ' · không có tiếng') : '') : 'Đã thấy file (cài ffmpeg để xem độ dài).';
+    if (kind === 'giong' && r.srt && !$('#gSrt').value) $('#gSrt').value = r.srt;
+  } catch (e) { GI[kind] = null; $(out).innerHTML = '<span class="n">' + esc(e.message) + '</span>'; }
+  ghepWarn();
+}
+function ghepWarn() {
+  const v = GI.video, a = GI.giong, st = +$('#gStart').value || 0; let w = '';
+  if (v && a && v.giay && a.giay) { const end = st + a.giay, d = v.giay - end;
+    w = d < -0.05 ? `<span class="n">⚠️ Giọng dài hơn video ${(-d).toFixed(1)} s – khung cuối sẽ được giữ thêm. Có thể video là bản cũ.</span>`
+      : d > 12 ? `<span class="n">⚠️ Video dài hơn giọng ${d.toFixed(1)} s – có thể là bản xuất CŨ chưa khớp giọng. Nên xuất lại từ trang phim.</span>`
+      : `<span class="y">✓ Khớp: giọng kết thúc ở ${end.toFixed(1)} s, video dài ${v.giay.toFixed(1)} s (${d.toFixed(1)} s nhạc kết).</span>`; }
+  $('#gWarn').innerHTML = w;
+}
+$('#gVideo').onchange = () => ghepInfo('video'); $('#gVoice').onchange = () => { $('#gSrt').value = ''; ghepInfo('giong'); };
+$('#gStart').oninput = ghepWarn;
+$('#gVideoList').onchange = () => { if ($('#gVideoList').value) { $('#gVideo').value = $('#gVideoList').value; ghepInfo('video'); } };
+$('#gVoiceList').onchange = () => { const o = $('#gVoiceList').selectedOptions[0]; if (o.value) { $('#gVoice').value = o.value; $('#gSrt').value = o.dataset.srt || ''; ghepInfo('giong'); } };
+$$('[data-pick]').forEach(b => b.onclick = async () => {
+  const k = b.dataset.pick, el = {video: '#gVideo', giong: '#gVoice', srt: '#gSrt'}[k];
+  try { const r = await api('/api/ghep/chon-tep', {loai: k, tu: $(el).value || $('#gVideo').value}); if (r.duong_dan) { $(el).value = r.duong_dan; if (k === 'giong') $('#gSrt').value = ''; if (k !== 'srt') ghepInfo(k); } }
+  catch (e) { toast(e.message, 7000); }
+});
+$('#ffInstall').onclick = async () => { try { const j = await api('/api/ghep/cai-ffmpeg', {}); $('#ffBox').style.display = ''; follow(j.id, {bar: '#ffBar', log: '#ffLog', done: ghepLoad}); } catch (e) { toast(e.message, 6000); } };
+$('#gRun').onclick = async () => {
+  try {
+    const j = await api('/api/ghep/chay', {video: $('#gVideo').value, giong: $('#gVoice').value, phu_de: $('#gSrt').value, kieu_phu_de: $('#gSubs').value,
+      nhac_phim: $('#gMusic').value, bat_dau: +$('#gStart').value || 0, ra: $('#gOut').value});
+    $('#gBox').style.display = ''; $('#gFiles').innerHTML = ''; $('#gTitle').textContent = 'Đang ghép: ' + j.ten;
+    follow(j.id, {bar: '#gBar', log: '#gLog', state: x => { const m = {'dang-chay': ['đang chạy', ''], xong: ['xong', 'ok'], loi: ['lỗi', 'bad'], huy: ['đã huỷ', 'bad']}[x.trang_thai] || ['', '']; $('#gState').textContent = m[0]; $('#gState').className = 'pill ' + m[1]; },
+      done: x => { ghepLoad(); if (x.trang_thai === 'xong') { $('#gFiles').innerHTML = `<div class="file"><span>🎬 ${x.tep.map(f => esc(base(f))).join(' · ')}</span></div><div class="row" style="margin-top:10px"><button class="b p" data-open="${esc(x.thu_muc)}">📂 Mở thư mục video</button></div>`; bindOpen(); toast('Xong! Video hoàn chỉnh đã lưu.'); } }});
+  } catch (e) { toast(e.message, 7000); }
+};
+
 const DOCS = {};
 async function loadDoc(name, sel) { if (DOCS[name]) return; const r = await fetch('/tai-lieu/' + name + '.md'); DOCS[name] = await r.text();
   $(sel).innerHTML = md(DOCS[name]) + (name === 'GIAY-PHEP' && ST ? `<p class="hint">Phiên bản ứng dụng: ${esc(ST.phien_ban)}</p>` : ''); }

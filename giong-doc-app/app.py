@@ -36,10 +36,11 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import ghep_video
 import phan_tich
 
 APP_NAME = "Bếp Cô Kỹ – Giọng Đọc"
-VERSION = "1.1.1"
+VERSION = "1.2.0"
 APP_DIR = Path(__file__).resolve().parent
 UI_DIR = APP_DIR / "ui"
 DATA = Path(os.environ.get("GIONGDOC_DATA") or (APP_DIR / "du-lieu"))
@@ -370,6 +371,9 @@ def github_from(s: dict) -> GitHub:
 JOBS: dict[str, "Job"] = {}
 RUN_LOCK = threading.Lock()      # hàng đợi: mỗi lúc chỉ đọc một việc
 PROGRESS = re.compile(r"\[(\d+)/(\d+)\]")
+FF_TIME = re.compile(r"time=\s*(\d+):(\d+):(\d+(?:\.\d+)?)")
+GHEP_OUT: set[str] = set()     # thư mục chứa video đã ghép (được phép mở)
+_pick_lock = threading.Lock()
 
 
 class Job:
@@ -394,6 +398,13 @@ class Job:
         line = line.rstrip()
         if not line:
             return
+        tong = self.meta.get("tong_giay")
+        if tong:
+            mt = FF_TIME.search(line)
+            if mt:   # dòng tiến độ của ffmpeg: chỉ cập nhật thanh tiến độ, không ghi vào nhật ký
+                sec = int(mt.group(1)) * 3600 + int(mt.group(2)) * 60 + float(mt.group(3))
+                self.tien_do = max(self.tien_do, min(0.98, sec / tong))
+                return
         m = PROGRESS.search(line)
         if m and int(m.group(2)):
             self.tien_do = max(self.tien_do, min(0.98, int(m.group(1)) / int(m.group(2))))
@@ -680,6 +691,103 @@ def choose_mode(s: dict, asked: str | None) -> str:
     raise ValueError("Chưa có chế độ nào sẵn sàng: cài offline hoặc nhập repo + token cho online (tab Chế độ chạy).")
 
 
+# ── Ghép video (hình + giọng + phụ đề) ───────────────────────────────────────
+def pick_file(kind: str, start: str = "") -> str:
+    """Mở hộp thoại chọn file của Windows ngay trên máy (cần tkinter, có sẵn trong Python chuẩn)."""
+    try:
+        import tkinter as tk
+        from tkinter import filedialog
+    except Exception:  # noqa: BLE001
+        raise ValueError("Máy chưa có hộp thoại chọn file (tkinter). Hãy dán đường dẫn file vào ô.")
+    types = {"video": [("Video", "*.mp4 *.mov *.mkv *.webm")], "giong": [("Âm thanh", "*.mp3 *.wav *.m4a *.flac")],
+             "srt": [("Phụ đề", "*.srt")]}.get(kind, [])
+    title = {"video": "Chọn video (MP4 xuất từ phim)", "giong": "Chọn file giọng đọc (MP3)", "srt": "Chọn phụ đề (SRT)"}.get(kind, "Chọn file")
+    with _pick_lock:
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        start_dir = start if start and Path(start).is_dir() else (str(Path(start).parent) if start and Path(start).parent.is_dir() else "")
+        p = filedialog.askopenfilename(parent=root, title=title, filetypes=types + [("Tất cả", "*.*")], initialdir=start_dir or None)
+        root.destroy()
+    return str(Path(p)) if p else ""
+
+
+def ghep_goi_y(s: dict) -> dict:
+    """Gợi ý giọng (mp3 các bản đã đọc) và video mp4 mới nhất (thư mục kết quả + Downloads)."""
+    voices, folders = [], []
+    for h in read_json(HISTORY_FILE, []):
+        if h.get("trang_thai") != "xong":
+            continue
+        if h.get("thu_muc"):
+            folders.append(Path(h["thu_muc"]))
+        for f in h.get("tep") or []:
+            if f.lower().endswith(".mp3") and not re.search(r"-doan-\d+\.mp3$", f, re.I) and Path(f).is_file():
+                srt = ghep_video.guess_srt(Path(f))
+                voices.append({"ten": f"{h['ten']} · {Path(f).name}", "duong_dan": f, "srt": str(srt) if srt else ""})
+    roots = folders + [Path(s["thu_muc_ket_qua"]), Path.home() / "Downloads"]
+    seen, vids = set(), []
+    for r in roots:
+        try:
+            if not r.is_dir() or str(r) in seen:
+                continue
+            seen.add(str(r))
+            for p in r.glob("*.mp4"):
+                if "hoan chinh" not in p.stem:
+                    vids.append(p)
+        except OSError:
+            continue
+    vids.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    return {"giong": voices[:60], "video": [{"ten": p.name, "duong_dan": str(p), "luc": datetime.fromtimestamp(p.stat().st_mtime).strftime("%d/%m %H:%M")} for p in vids[:15]],
+            "ffmpeg": ghep_video.find_ffmpeg() or ""}
+
+
+def ghep_info(path: str) -> dict:
+    p = Path(path.strip().strip('"'))
+    if not p.is_file():
+        raise ValueError(f"Không thấy file: {p}")
+    ff = ghep_video.find_ffmpeg()
+    info = ghep_video.probe(ff, p) if ff else {}
+    srt = ghep_video.guess_srt(p) if p.suffix.lower() in (".mp3", ".wav", ".m4a", ".flac") else None
+    return {**info, "duong_dan": str(p), "srt": str(srt) if srt else ""}
+
+
+def install_ffmpeg_job(job: Job) -> None:
+    try:
+        ghep_video.install_ffmpeg(job.write)
+        job.finish(True)
+    except Exception as e:  # noqa: BLE001
+        job.write("❌ " + str(e))
+        job.finish(False, str(e))
+
+
+def run_ghep(job: Job, body: dict) -> None:
+    try:
+        ff = ghep_video.find_ffmpeg() or ghep_video.install_ffmpeg(job.write)
+        video = Path(str(body.get("video") or "").strip().strip('"'))
+        voice = Path(str(body.get("giong") or "").strip().strip('"'))
+        srt = str(body.get("phu_de") or "").strip().strip('"')
+        out = str(body.get("ra") or "").strip().strip('"')
+        if out and not out.lower().endswith(".mp4"):
+            out = str(Path(out) / (video.stem + " - hoan chinh.mp4"))
+        try:
+            job.meta["tong_giay"] = ghep_video.probe(ff, video)["giay"]
+        except Exception:  # noqa: BLE001
+            pass
+        job.meta["tong_giay"] = max(job.meta.get("tong_giay") or 0, float(body.get("bat_dau") or 0) + ghep_video.probe(ff, voice)["giay"]) or None
+        r = ghep_video.merge(video, voice, Path(out) if out else None, Path(srt) if srt else None,
+                             start=float(body.get("bat_dau") or 0), film_music=str(body.get("nhac_phim") or "-14"),
+                             subs=str(body.get("kieu_phu_de") or "kem"), log=job.write, ffmpeg=ff,
+                             run=lambda cmd, cwd: _stream(job, cmd, cwd))
+        job.tep = r["tep"]
+        job.thu_muc = str(Path(r["tep"][0]).parent)
+        GHEP_OUT.add(str(Path(job.thu_muc).resolve()))
+        job.meta["canh_bao"] = r["canh_bao"]
+        job.finish(True)
+    except Exception as e:  # noqa: BLE001
+        job.write("❌ " + str(e))
+        job.finish(False, str(e))
+
+
 # ── Máy chủ HTTP ──────────────────────────────────────────────────────────────
 def _allowed_file(p: Path, s: dict) -> bool:
     p = p.resolve()
@@ -760,6 +868,8 @@ class Handler(BaseHTTPRequestHandler):
                                    for p in sorted(NHAC_DIR.iterdir()) if p.suffix.lower() in NHAC_EXT])
             if u.path == "/api/cau":
                 return self._json(sentences_of(q.get("id", [""])[0]))
+            if u.path == "/api/ghep/goi-y":
+                return self._json(ghep_goi_y(load_settings()))
             if u.path == "/api/lich-su":
                 return self._json(read_json(HISTORY_FILE, []))
             if u.path == "/api/tep":
@@ -874,11 +984,26 @@ class Handler(BaseHTTPRequestHandler):
                 if job.proc and job.proc.poll() is None:
                     job.proc.terminate()
                 return self._json({"ok": True})
+            if u.path == "/api/ghep/chon-tep":
+                return self._json({"duong_dan": pick_file(body.get("loai", ""), body.get("tu", ""))})
+            if u.path == "/api/ghep/thong-tin":
+                return self._json(ghep_info(body.get("duong_dan", "")))
+            if u.path == "/api/ghep/cai-ffmpeg":
+                job = Job("ffmpeg", "Cài ffmpeg")
+                threading.Thread(target=install_ffmpeg_job, args=(job,), daemon=True).start()
+                return self._json(job.as_dict())
+            if u.path == "/api/ghep/chay":
+                for k, ten in (("video", "video MP4"), ("giong", "giọng đọc MP3")):
+                    if not Path(str(body.get(k) or "").strip().strip('"')).is_file():
+                        raise ValueError(f"Chưa chọn đúng file {ten}.")
+                job = Job("ghep", Path(str(body["video"])).stem)
+                threading.Thread(target=run_ghep, args=(job, body), daemon=True).start()
+                return self._json(job.as_dict())
             if u.path == "/api/mo-thu-muc":
                 root = Path(s["thu_muc_ket_qua"])
                 root.mkdir(parents=True, exist_ok=True)
                 p = Path(body.get("duong_dan") or root).resolve()
-                if not (p == root.resolve() or root.resolve() in p.parents or p == GIONG_DIR.resolve()):
+                if not (p == root.resolve() or root.resolve() in p.parents or p == GIONG_DIR.resolve() or str(p) in GHEP_OUT):
                     raise ValueError("Chỉ mở được thư mục kết quả.")
                 open_folder(str(p))
                 return self._json({"ok": True})
