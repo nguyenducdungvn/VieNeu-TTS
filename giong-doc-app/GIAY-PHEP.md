@@ -15,12 +15,13 @@
 | [sea-g2p](https://github.com/pnnbao97/sea-g2p) | Phạm Nguyễn Ngọc Bảo | Apache-2.0 | Chuẩn hoá chữ, số → âm vị tiếng Việt |
 | ONNX Runtime | Microsoft | MIT | Chạy mô hình trên CPU |
 | [uv](https://github.com/astral-sh/uv) | Astral | Apache-2.0 / MIT | Cài Python và thư viện |
+| [FFmpeg](https://ffmpeg.org) (bản Windows đóng gói trong [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg)) | Nhóm FFmpeg | GPL-3.0 (ffmpeg) · BSD-2 (imageio-ffmpeg) | Ghép video, giọng và phụ đề (tab ⑤). Ứng dụng chỉ gọi ffmpeg như một chương trình riêng, không sửa mã của nó |
 | GitHub Actions | GitHub | Điều khoản GitHub | Máy chủ đọc ở chế độ Online |
 
 Phần do fork **nguyenducdungvn/VieNeu-TTS** thêm vào, cũng theo Apache-2.0:
 
 - công cụ dòng lệnh `vieneu-kichban` (`apps/kich_ban.py`): bóc tách kịch bản, từ điển phát âm, ghép nhịp nghỉ, xuất MP3, SRT và CSV;
-- ứng dụng `giong-doc-app`: giao diện, hồ sơ giọng, cắt giọng mẫu, hai chế độ Offline và Online.
+- ứng dụng `giong-doc-app`: giao diện, hồ sơ giọng, cắt giọng mẫu, hai chế độ Offline và Online, ghép video (`ghep_video.py`).
 
 Trước khi dùng giọng đọc vào mục đích thương mại, hãy mở trang của từng mô hình (hai liên kết trong bảng) để đọc đúng giấy phép mới nhất.
 
@@ -45,6 +46,7 @@ with Instant Voice Cloning. https://huggingface.co/pnnbao-ump/VieNeu-TTS
 
 ## Các phiên bản
 
+- **1.2.0**: tab ⑤ Ghép video: ghép MP4 phim + giọng MP3 + phụ đề SRT (kèm theo hoặc in lên hình), giữ hoặc tắt nhạc của phim, cảnh báo khi video và giọng lệch độ dài; ffmpeg tải từng phần 4 MB.
 - **1.1.1**: cài đặt tải từng phần nhỏ cho mạng yếu (gói thư viện 17 × 4 MB, mô hình tải tiếp khi đứt); chỉ cài thư viện tối thiểu; đọc offline không cần mạng.
 - **1.1.0** (27/11/2026):
   - nhạc nền tự hạ nhỏ khi có giọng;

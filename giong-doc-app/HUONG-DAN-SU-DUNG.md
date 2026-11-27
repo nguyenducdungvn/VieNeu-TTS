@@ -186,6 +186,32 @@ Mỗi lần đọc, thư mục kết quả có:
 
 Tab **④ Kết quả** lưu lại các lần đọc trước, nghe lại hoặc mở thư mục được.
 
+## 5b. Tab ⑤ Ghép video – hình + giọng + phụ đề thành video hoàn chỉnh
+
+Dùng sau khi đã có **video MP4** (xuất từ trang phim minh hoạ) và **giọng đọc MP3 + phụ đề SRT** (từ tab ③). Ứng dụng ghép bằng công cụ miễn phí **ffmpeg**.
+
+**Lần đầu:** bấm **Cài ffmpeg**. Khoảng 39 MB, tải từng phần 4 MB; mạng đứt thì bấm lại, phần đã tải được giữ. Cài xong không cần mạng nữa.
+
+**Các bước:**
+
+1. **Xuất video từ trang phim:** mở link phim chương đó, bấm nút **mũi tên tải xuống (Export)** → MP4 (nên chọn 1080p). File thường nằm trong thư mục *Downloads*.
+2. Mở tab **⑤ Ghép video**:
+   - **Video:** bấm **Chọn…**, hoặc chọn trong danh sách "video mới nhất trong Downloads".
+   - **Giọng đọc:** chọn trong danh sách "các bản đã đọc" (VD `chuong-01.mp3`). Ô **Phụ đề** tự điền file `.srt` cùng tên.
+   - Ứng dụng báo ngay độ dài: **✓ Khớp** là đúng. Nếu báo *"video dài hơn giọng nhiều"* thì gần như chắc là bản xuất cũ – hãy xuất lại từ trang phim.
+3. Chọn kiểu **phụ đề**:
+   - **Kèm theo** (mặc định): nhanh, giữ nguyên chất lượng hình, người xem bật/tắt trong trình phát máy tính.
+   - **In thẳng lên hình**: phụ đề luôn hiện (hợp Shorts, Facebook, Zalo); máy nén lại video, mất vài phút.
+   - **Không**: video không có chữ.
+4. Chọn **nhạc có sẵn trong video**: phim xuất ra đã có nhạc nền nhẹ.
+   - Giữ ở **−14 dB** (nhỏ hơn giọng) là vừa.
+   - Nếu dùng bản giọng `-co-nhac.mp3` thì chọn **Tắt** để khỏi hai lớp nhạc.
+5. Bấm **🎬 Ghép video**. Kết quả là file `… - hoan chinh.mp4` và `… - hoan chinh.srt`, nằm cạnh file video (hoặc nơi bạn ghi ở ô "Lưu vào").
+
+**Đăng YouTube:** tải video `- hoan chinh.mp4` lên. Sau đó vào **YouTube Studio → Phụ đề → Thêm → Tải tệp lên**, chọn file `.srt` cùng tên. YouTube không đọc phụ đề "kèm theo" bên trong MP4, nên phải tải file `.srt` riêng. Làm vậy người xem bật/tắt phụ đề được và YouTube dịch tự động được.
+
+**Giọng bắt đầu ở giây:** để **0** với phim minh hoạ (phim đã dựng khớp giọng từ giây 0). Chỉ đổi khi bạn tự chèn đoạn mở đầu trước giọng.
+
 ## 6. Xử lý sự cố
 
 | Gặp | Cách xử lý |

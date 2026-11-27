@@ -229,7 +229,7 @@ def merge(video: Path, voice: Path, out: Path | None = None, srt: Path | None = 
             afil += f";[0:a]volume={gain}dB,apad[fm];[vo][fm]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[mx]"
             mix = "[mx]"
         total = v["giay"] + extend
-        afil += f";{mix}atrim=0:{total:.3f},asetpts=PTS-STARTPTS[aout]"
+        afil += f";{mix}atrim=0:{total:.3f},asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo[aout]"
 
         vfil = []
         if extend:
